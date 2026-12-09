@@ -1,0 +1,82 @@
+letsencrypt.org
+  cert    letsencrypt.org, ECDSA P-256, 90-day cert, 87 days left (2027-03-07)
+  chain   letsencrypt.org [ECDSA P-256] -> YE1 [ECDSA P-384] -> Root YE [ECDSA P-384] -> ISRG Root X2 [ECDSA P-384] (self-signed copy in trust store)
+  trust   trusted
+  INFO    issued for 90 days; from 2029-03-15 public certs last at most 47 days (at least 8 renewals a year) and domain validation can be reused for only 10 days
+  INFO    leaf key is ECDSA P-256: fine for now (Chrome's rule covers CA keys only), but Google advises moving server keys off P-256
+
+stackoverflow.com
+  cert    stackoverflow.com, ECDSA P-256, 90-day cert, 84 days left (2027-03-04)
+  chain   stackoverflow.com [ECDSA P-256] -> YE2 [ECDSA P-384] -> Root YE [ECDSA P-384] -> ISRG Root X2 [ECDSA P-384] (self-signed copy in trust store)
+  trust   trusted
+  INFO    issued for 90 days; from 2029-03-15 public certs last at most 47 days (at least 8 renewals a year) and domain validation can be reused for only 10 days
+  INFO    leaf key is ECDSA P-256: fine for now (Chrome's rule covers CA keys only), but Google advises moving server keys off P-256
+
+microsoft.com
+  cert    microsoft.com, RSA 2048, 100-day cert, 97 days left (2027-03-17)
+  chain   microsoft.com [RSA 2048] -> Microsoft TLS G2 RSA CA OCSP 10 [RSA 4096] -> Microsoft TLS RSA Root G2 [RSA 4096] -> DigiCert Global Root G2 [RSA 2048]
+  trust   trusted
+  INFO    issued for 100 days; from 2029-03-15 public certs last at most 47 days (at least 8 renewals a year) and domain validation can be reused for only 10 days
+
+reddit.com
+  cert    *.reddit.com, RSA 2048, 180-day cert, 69 days left (2027-02-16)
+  chain   *.reddit.com [RSA 2048] -> DigiCert Global G2 TLS RSA SHA256 2020 CA1 [RSA 2048] -> DigiCert Global Root G2 [RSA 2048] (trust store)
+  trust   trusted
+  ACTION  issued for 180 days; any public cert issued from 2027-03-15 lasts at most 100 days, so renewals go from 3 to at least 4 a year
+  ACTION  issued for 180 days; from 2029-03-15 public certs last at most 47 days (at least 8 renewals a year) and domain validation can be reused for only 10 days. The issuer does not look like an ACME CA, so this host is probably renewed by hand and needs automation
+
+netlify.com
+  cert    netlify.com, ECDSA P-256, 365-day cert, 58 days left (2027-02-05)
+  chain   netlify.com [ECDSA P-256] -> DigiCert Global G2 TLS RSA SHA256 2020 CA1 [RSA 2048] -> DigiCert Global Root G2 [RSA 2048] (trust store)
+  trust   trusted
+  ACTION  issued for 365 days; any public cert issued from 2027-03-15 lasts at most 100 days, so renewals go from 1 to at least 4 a year
+  ACTION  issued for 365 days; from 2029-03-15 public certs last at most 47 days (at least 8 renewals a year) and domain validation can be reused for only 10 days. The issuer does not look like an ACME CA, so this host is probably renewed by hand and needs automation
+  INFO    leaf key is ECDSA P-256: fine for now (Chrome's rule covers CA keys only), but Google advises moving server keys off P-256
+
+medium.com
+  cert    medium.com, ECDSA P-256, 90-day cert, 53 days left (2027-02-01)
+  chain   medium.com [ECDSA P-256] -> WE1 [ECDSA P-256] -> GTS Root R4 [ECDSA P-384] (self-signed copy in trust store)
+  trust   trusted
+  ACTION  chain has a P-256 CA key (WE1); this cert expires first, but a renewal from the same CA breaks in Chrome from 2027-03-15. Make sure the next one comes from a CA without a P-256 key
+  INFO    issued for 90 days; from 2029-03-15 public certs last at most 47 days (at least 8 renewals a year) and domain validation can be reused for only 10 days
+  INFO    leaf key is ECDSA P-256: fine for now (Chrome's rule covers CA keys only), but Google advises moving server keys off P-256
+
+blog.cloudflare.com
+  cert    blog.cloudflare.com, ECDSA P-256, 90-day cert, 73 days left (2027-02-21)
+  chain   blog.cloudflare.com [ECDSA P-256] -> WE1 [ECDSA P-256] -> GTS Root R4 [ECDSA P-384] (self-signed copy in trust store)
+  trust   trusted
+  ACTION  chain has a P-256 CA key (WE1); this cert expires first, but a renewal from the same CA breaks in Chrome from 2027-03-15. Make sure the next one comes from a CA without a P-256 key
+  INFO    issued for 90 days; from 2029-03-15 public certs last at most 47 days (at least 8 renewals a year) and domain validation can be reused for only 10 days
+  INFO    leaf key is ECDSA P-256: fine for now (Chrome's rule covers CA keys only), but Google advises moving server keys off P-256
+
+zerossl.com
+  cert    zerossl.com, ECDSA P-256, 91-day cert, 53 days left (2027-01-31)
+  chain   zerossl.com [ECDSA P-256] -> ZeroSSL ECC DV SSL CA 2 [ECDSA P-256] -> Sectigo Public Server Authentication Root E46 [ECDSA P-384] (self-signed copy in trust store)
+  trust   trusted
+  ACTION  chain has a P-256 CA key (ZeroSSL ECC DV SSL CA 2); this cert expires first, but a renewal from the same CA breaks in Chrome from 2027-03-15. Make sure the next one comes from a CA without a P-256 key
+  INFO    issued for 91 days; from 2029-03-15 public certs last at most 47 days (at least 8 renewals a year) and domain validation can be reused for only 10 days
+  INFO    leaf key is ECDSA P-256: fine for now (Chrome's rule covers CA keys only), but Google advises moving server keys off P-256
+
+digicert.com
+  cert    www.digicert.com, RSA 2048, 47-day cert, 18 days left (2026-12-27)
+  chain   www.digicert.com [RSA 2048] -> DigiCert EV RSA CA G2 [RSA 2048] -> DigiCert Global Root G2 [RSA 2048]
+  trust   trusted
+  ACTION  expires in 18 days (2026-12-27)
+
+expired.badssl.com
+  cert    *.badssl.com, RSA 2048, 4-day cert, -4259 days left (2015-04-12)
+  chain   *.badssl.com [RSA 2048] -> COMODO RSA Domain Validation Secure Server CA [RSA 2048] -> COMODO RSA Certification Authority [RSA 4096] (self-signed copy in trust store)
+  trust   NOT trusted: x509: certificate has expired or is not yet valid: current time 2026-12-09T22:00:47Z is after 2015-04-12T23:59:59Z
+  BREAKS  expired on 2015-04-12
+
+wrong.host.badssl.com
+  ERROR   TLS handshake: read tcp 127.0.0.1:53000->127.0.0.1:33293: read: connection reset by peer
+
+self-signed.badssl.com
+  cert    *.badssl.com, RSA 2048, 730-day cert, 728 days left (2028-12-07)
+  chain   *.badssl.com [RSA 2048]
+  trust   NOT trusted: x509: certificate signed by unknown authority
+  INFO    issued for 730 days; any public cert issued from 2027-03-15 lasts at most 100 days, so renewals go from 1 to at least 4 a year
+  INFO    issued for 730 days; from 2029-03-15 public certs last at most 47 days (at least 8 renewals a year) and domain validation can be reused for only 10 days
+
+12 checked: 1 break, 6 need action, 4 fine, 1 could not be checked

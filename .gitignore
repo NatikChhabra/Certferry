@@ -1,0 +1,8 @@
+/certferry
+/certferry.exe
+/dist/
+*.pem
+*.key
+*.pfx
+*.p12
+.env

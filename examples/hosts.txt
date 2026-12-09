@@ -1,0 +1,13 @@
+# public hosts used for the sample output (docs/sample-output.txt)
+letsencrypt.org          # Let's Encrypt ECDSA chain, P-384 CAs
+stackoverflow.com
+microsoft.com            # 100-day commercial cert
+reddit.com               # 180-day cert, renewals go up
+netlify.com              # 365-day cert
+medium.com               # Google WE1, a P-256 CA
+blog.cloudflare.com      # Google WE1
+zerossl.com              # ZeroSSL ECC DV SSL CA 2, a P-256 CA
+digicert.com
+expired.badssl.com
+wrong.host.badssl.com
+self-signed.badssl.com
