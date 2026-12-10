@@ -11,7 +11,7 @@ Boot-topping is the band of paint at a ship's waterline. It is wet one day and d
 ## The mark
 
 - **Wordmark.** Custom lettering, not a font. Every letter is drawn as a hull section: flat tops, a square corner where a stem meets a bowl, rounded bilge corners at the bottom, a slightly raked head on each t. The whole word is dipped at the waterline: mark white above, red oxide below, with no gap between the two.
-- **Icon.** A padlock whose body is the same hull section, dipped at the same waterline. The squared shackle matches the letters, and it also reads as a hull with a bridge on top. Security at a glance, ship on a second look.
+- **Icon.** A padlock whose body is the same hull section, dipped at the same waterline. The squared shackle matches the letters, and it also reads as a hull with a bridge on top. Security at a glance, ship on a second look. In the lockup the icon's band sits exactly on the word's waterline (one line across the whole mark); the standalone icon keeps its own band height.
 - Source: `gen7.py`, `gen6.py`, `final.py` (Python plus shapely). Edit the code and regenerate; never hand-edit the SVG paths.
 
 ## Files
