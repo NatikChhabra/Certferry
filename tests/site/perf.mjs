@@ -60,6 +60,7 @@ const m = await page.evaluate(() => window.__m);
 const got = { lcpMs: Math.round(lcpAtLoad), cls: +m.cls.toFixed(3), longTaskTotalMs: Math.round(m.long), worstFrameMs: Math.round(worst), storyP95Ms: Math.round(story.p95), storyWorstMs: Math.round(story.worst), transferKB: Math.round(bytes / 1024), jsKB: Math.round(js / 1024) };
 await browser.close();
 let bad = 0;
+if (!(lcpAtLoad > 0)) { bad++; console.log("FAIL lcpMs: no paint observed at load (0 means the page drew nothing measurable)"); }
 for (const k of Object.keys(budget)) {
   const ok = got[k] <= budget[k];
   if (!ok) bad++;
