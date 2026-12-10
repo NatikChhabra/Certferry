@@ -6,6 +6,35 @@ certferry will renew TLS certificates and deploy them to machines that cannot do
 
 Today only one piece works: a free deadline checker.
 
+## Install
+
+certferry is early. These all give you the same `certferry` binary.
+
+```
+go install github.com/natikchhabra/certferry/cmd/certferry@latest
+```
+
+Scoop, Homebrew and winget manifests are kept in [packaging/](packaging/) and are filled in by a release. They are not published yet, so for now use `go install` or download an archive from the GitHub releases page once one exists.
+
+```
+scoop install https://raw.githubusercontent.com/natikchhabra/certferry/main/packaging/scoop/certferry.json
+brew install natikchhabra/tap/certferry   # once the tap exists
+winget install NatikChhabra.certferry     # once published
+```
+
+In GitHub Actions:
+
+```yaml
+- uses: natikchhabra/certferry@main
+  with:
+    hosts: |
+      example.com
+      mail.example.com:443
+    fail-on: breaks   # breaks | action | never
+```
+
+The step writes the report to the job summary and sets the output `exit-code`.
+
 ## The deadline checker
 
 Three dated changes will break or burden a lot of certificates:

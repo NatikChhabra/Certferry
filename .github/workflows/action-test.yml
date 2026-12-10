@@ -1,0 +1,24 @@
+name: action-test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: cf
+        uses: ./
+        with:
+          hosts: |
+            letsencrypt.org
+            expired.badssl.com
+          fail-on: never
+      - name: exit-code output is set
+        env:
+          CODE: ${{ steps.cf.outputs.exit-code }}
+        run: |
+          test -n "$CODE"
+          echo "exit-code=$CODE"

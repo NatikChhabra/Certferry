@@ -1,0 +1,20 @@
+# Placeholder: version 0.1.0 and every InstallerSha256 are TODO until a release exists.
+PackageIdentifier: NatikChhabra.certferry
+PackageVersion: 0.1.0
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: certferry.exe
+    PortableCommandAlias: certferry
+Commands:
+  - certferry
+ReleaseDate: 2026-12-10
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/natikchhabra/certferry/releases/download/v0.1.0/certferry_0.1.0_windows_amd64.zip
+    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000 # TODO real sha256
+  - Architecture: arm64
+    InstallerUrl: https://github.com/natikchhabra/certferry/releases/download/v0.1.0/certferry_0.1.0_windows_arm64.zip
+    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000 # TODO real sha256
+ManifestType: installer
+ManifestVersion: 1.6.0

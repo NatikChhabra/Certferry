@@ -1,0 +1,17 @@
+# Placeholder: version 0.1.0 is TODO until a release exists.
+PackageIdentifier: NatikChhabra.certferry
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: Natik Chhabra
+PublisherUrl: https://github.com/NatikChhabra
+PackageName: certferry
+PackageUrl: https://github.com/natikchhabra/certferry
+License: AGPL-3.0-only
+LicenseUrl: https://github.com/natikchhabra/certferry/blob/main/LICENSE
+ShortDescription: Finds TLS certificates that break at the 2027 and 2029 changes, and deploys certificates to Windows and appliances with verify and rollback.
+Tags:
+  - certificate
+  - tls
+  - security
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

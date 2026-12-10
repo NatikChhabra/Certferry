@@ -1,0 +1,6 @@
+# Placeholder: version 0.1.0 and the installer hashes are TODO until a release exists.
+PackageIdentifier: NatikChhabra.certferry
+PackageVersion: 0.1.0
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.6.0

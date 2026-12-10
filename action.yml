@@ -1,0 +1,70 @@
+name: certferry check
+description: Find TLS certificates that break at the 2027 and 2029 changes.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  hosts:
+    description: Hosts to check, one per line (host or host:port).
+    required: false
+    default: ''
+  hosts-file:
+    description: Path to a file with one host per line.
+    required: false
+    default: ''
+  fail-on:
+    description: 'When to fail the step: breaks, action or never.'
+    required: false
+    default: breaks
+  version:
+    description: certferry version to install (a tag, a branch or latest).
+    required: false
+    default: latest
+outputs:
+  exit-code:
+    description: 'certferry exit code: 0 fine, 1 needs action, 2 breaks.'
+    value: ${{ steps.run.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version: '1.24'
+        cache: false
+    - id: run
+      shell: bash
+      env:
+        CF_HOSTS: ${{ inputs.hosts }}
+        CF_HOSTS_FILE: ${{ inputs.hosts-file }}
+        CF_FAIL_ON: ${{ inputs.fail-on }}
+        CF_VERSION: ${{ inputs.version }}
+      run: |
+        set -u
+        case "$CF_FAIL_ON" in breaks|action|never) ;; *) echo "::error::fail-on must be breaks, action or never"; exit 64 ;; esac
+        # go install then run the binary: `go run` hides the child exit code behind 1.
+        GOBIN="$RUNNER_TEMP/certferry-bin" GOFLAGS=-mod=mod go install "github.com/natikchhabra/certferry/cmd/certferry@${CF_VERSION}"
+        bin="$RUNNER_TEMP/certferry-bin/certferry"
+        hostsfile="$RUNNER_TEMP/certferry-hosts.txt"
+        : > "$hostsfile"
+        if [ -n "$CF_HOSTS" ]; then printf '%s\n' "$CF_HOSTS" >> "$hostsfile"; fi
+        if [ -n "$CF_HOSTS_FILE" ]; then cat "$CF_HOSTS_FILE" >> "$hostsfile"; fi
+        if ! grep -qv '^[[:space:]]*\(#.*\)\?$' "$hostsfile"; then
+          echo "::error::give hosts or hosts-file"; exit 64
+        fi
+        set +e
+        "$bin" check -json -f "$hostsfile" > "$RUNNER_TEMP/certferry-report.json"
+        code=$?
+        "$bin" check -f "$hostsfile" > "$RUNNER_TEMP/certferry-report.txt"
+        set -e
+        {
+          echo '### certferry check'
+          echo
+          echo '```'
+          cat "$RUNNER_TEMP/certferry-report.txt"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        case "$CF_FAIL_ON" in
+          breaks) if [ "$code" -ge 2 ]; then echo "::error::certferry found certificates that break (exit $code)"; exit 1; fi ;;
+          action) if [ "$code" -ge 1 ]; then echo "::error::certferry found certificates that need action (exit $code)"; exit 1; fi ;;
+        esac

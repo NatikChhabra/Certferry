@@ -1,0 +1,33 @@
+{
+    "version": "0.1.0",
+    "description": "Finds TLS certificates that break at the 2027 and 2029 changes, and deploys certificates to Windows and appliances with verify and rollback.",
+    "homepage": "https://github.com/natikchhabra/certferry",
+    "license": "AGPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/natikchhabra/certferry/releases/download/v0.1.0/certferry_0.1.0_windows_amd64.zip",
+            "hash": "TODO_SHA256_WINDOWS_AMD64"
+        },
+        "arm64": {
+            "url": "https://github.com/natikchhabra/certferry/releases/download/v0.1.0/certferry_0.1.0_windows_arm64.zip",
+            "hash": "TODO_SHA256_WINDOWS_ARM64"
+        }
+    },
+    "bin": "certferry.exe",
+    "checkver": {
+        "github": "https://github.com/natikchhabra/certferry"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/natikchhabra/certferry/releases/download/v$version/certferry_$version_windows_amd64.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/natikchhabra/certferry/releases/download/v$version/certferry_$version_windows_arm64.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/checksums.txt"
+        }
+    }
+}
