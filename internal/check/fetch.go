@@ -121,7 +121,8 @@ func CheckHost(ctx context.Context, target string, o Options) Result {
 		r.Error = err.Error()
 		return r
 	}
-	defer raw.Close()
+	// The connection is only read from (the RDP request is a few bytes whose Write error is checked); a Close error changes nothing.
+	defer func() { _ = raw.Close() }()
 	if dl, ok := ctx.Deadline(); ok {
 		_ = raw.SetDeadline(dl)
 	}
@@ -150,12 +151,17 @@ func CheckHost(ctx context.Context, target string, o Options) Result {
 // CheckPEM reads a PEM file (leaf first, then any intermediates), for certs
 // exported from servers the checker cannot reach.
 func CheckPEM(path, dnsName string, o Options) Result {
-	r := Result{Target: path}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		r.Error = err.Error()
-		return r
+		return Result{Target: path, Error: err.Error()}
 	}
+	return CheckPEMData(path, data, dnsName, o)
+}
+
+// CheckPEMData is CheckPEM for PEM bytes already in memory; label names the
+// source in the report. data is untrusted input and may be anything.
+func CheckPEMData(label string, data []byte, dnsName string, o Options) Result {
+	r := Result{Target: label}
 	var certs []*x509.Certificate
 	for {
 		var b *pem.Block

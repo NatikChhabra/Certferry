@@ -48,7 +48,7 @@ func connectVia(ctx context.Context, d *net.Dialer, pu *url.URL, addr string) (n
 	if pu.Scheme == "https" {
 		tc := tls.Client(c, &tls.Config{ServerName: pu.Hostname()})
 		if err := tc.HandshakeContext(ctx); err != nil {
-			c.Close()
+			_ = c.Close() // already failing; the error returned below is the one that matters
 			return nil, fmt.Errorf("proxy TLS: %w", err)
 		}
 		c = tc
@@ -65,21 +65,21 @@ func connectVia(ctx context.Context, d *net.Dialer, pu *url.URL, addr string) (n
 	}
 	b.WriteString("\r\n")
 	if _, err := c.Write([]byte(b.String())); err != nil {
-		c.Close()
+		_ = c.Close() // already failing; the error returned below is the one that matters
 		return nil, err
 	}
 	br := bufio.NewReader(c)
 	resp, err := http.ReadResponse(br, &http.Request{Method: "CONNECT"})
 	if err != nil {
-		c.Close()
+		_ = c.Close() // already failing; the error returned below is the one that matters
 		return nil, fmt.Errorf("proxy CONNECT: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		c.Close()
+		_ = c.Close() // already failing; the error returned below is the one that matters
 		return nil, fmt.Errorf("proxy CONNECT %s: %s", addr, resp.Status)
 	}
 	if br.Buffered() > 0 {
-		c.Close()
+		_ = c.Close() // already failing; the error returned below is the one that matters
 		return nil, fmt.Errorf("proxy sent data before the tunnel opened")
 	}
 	return c, nil

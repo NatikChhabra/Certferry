@@ -318,14 +318,14 @@ func serve(t *testing.T, p pki) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	go func() {
 		for {
 			c, err := ln.Accept()
 			if err != nil {
 				return
 			}
-			go func() { _ = c.(*tls.Conn).Handshake(); c.Close() }()
+			go func() { _ = c.(*tls.Conn).Handshake(); _ = c.Close() }()
 		}
 	}()
 	return ln.Addr().String()
@@ -374,7 +374,7 @@ func TestCheckHostWrongName(t *testing.T) {
 func TestCheckHostUnreachable(t *testing.T) {
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
 	addr := ln.Addr().String()
-	ln.Close()
+	_ = ln.Close()
 	r := CheckHost(context.Background(), addr, Options{Timeout: 2 * time.Second})
 	if r.Error == "" {
 		t.Fatal("closed port should give an error")
@@ -402,7 +402,9 @@ func TestCheckPEMAndReports(t *testing.T) {
 	}
 
 	var txt bytes.Buffer
-	WriteText(&txt, []Result{r, {Target: "down.example", Error: "dial tcp: refused"}})
+	if err := WriteText(&txt, []Result{r, {Target: "down.example", Error: "dial tcp: refused"}}); err != nil {
+		t.Fatal(err)
+	}
 	out := txt.String()
 	for _, want := range []string{"BREAKS", "ECDSA P-256", "ERROR", "2 checked: 1 break, 0 need action, 0 fine, 1 could not be checked"} {
 		if !strings.Contains(out, want) {
