@@ -69,6 +69,21 @@ test("waitlist: bad email is blocked, nothing is sent", async ({ page }) => {
   expect(hits).toHaveLength(0);
 });
 
+test("waitlist: an empty submit shows one error under the field, nothing else, and nothing is sent", async ({ page }) => {
+  const hits = await mockEndpoint(page);
+  for (const path of ["/", "/report.html"]) {
+    await page.goto(path);
+    for (const input of ["#j-email", "#f-email"]) {
+      const form = page.locator(`form:has(${input})`);
+      await form.locator("button[type=submit]").click();
+      await expect(form.locator(".field__error:visible")).toHaveCount(1);
+      await expect(form.locator("[data-form-status]")).toHaveText("");
+      await expect(form.getByRole("button", { name: /^Join/ })).toBeVisible();
+    }
+  }
+  expect(hits).toHaveLength(0);
+});
+
 for (const [path, input] of [["/", "#f-email"], ["/", "#j-email"], ["/report.html", "#f-email"], ["/report.html", "#j-email"]]) {
   test(`waitlist: ${path} ${input} posts a marked signup and shows the confirm line (mocked endpoint)`, async ({ page }) => {
     const hits = await mockEndpoint(page);

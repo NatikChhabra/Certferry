@@ -282,7 +282,8 @@ function forms() {
       const bad = fields.filter(el => !check(el));
       if (bad.length) {
         e.preventDefault();
-        say(form.dataset.fix ? form.dataset.fix.replace('{n}', bad.length) : bad.length === 1 ? '1 field to fix.' : `${bad.length} fields to fix.`);
+        // data-fix="none": the reason under the field is the only message (one error, never two)
+        if (form.dataset.fix !== 'none') say(form.dataset.fix ? form.dataset.fix.replace('{n}', bad.length) : bad.length === 1 ? '1 field to fix.' : `${bad.length} fields to fix.`);
         bad[0].focus();
         return;
       }
