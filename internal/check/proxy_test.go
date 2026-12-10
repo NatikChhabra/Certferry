@@ -19,7 +19,7 @@ func fakeProxy(t *testing.T, target string, allow bool, gotAuth *string) *url.UR
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	go func() {
 		for {
 			c, err := ln.Accept()
@@ -27,7 +27,7 @@ func fakeProxy(t *testing.T, target string, allow bool, gotAuth *string) *url.UR
 				return
 			}
 			go func(c net.Conn) {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				req, err := http.ReadRequest(bufio.NewReader(c))
 				if err != nil {
 					return
@@ -36,17 +36,18 @@ func fakeProxy(t *testing.T, target string, allow bool, gotAuth *string) *url.UR
 					*gotAuth = req.Header.Get("Proxy-Authorization")
 				}
 				if !allow || req.Method != "CONNECT" {
-					io.WriteString(c, "HTTP/1.1 403 Forbidden\r\n\r\n")
+					_, _ = io.WriteString(c, "HTTP/1.1 403 Forbidden\r\n\r\n")
 					return
 				}
 				up, err := net.Dial("tcp", target)
 				if err != nil {
 					return
 				}
-				defer up.Close()
-				io.WriteString(c, "HTTP/1.1 200 Connection established\r\n\r\n")
-				go io.Copy(up, c)
-				io.Copy(c, up)
+				defer func() { _ = up.Close() }()
+				// A broken pipe here shows up as a failed client call in the test itself.
+				_, _ = io.WriteString(c, "HTTP/1.1 200 Connection established\r\n\r\n")
+				go func() { _, _ = io.Copy(up, c) }()
+				_, _ = io.Copy(c, up)
 			}(c)
 		}
 	}()
@@ -83,12 +84,12 @@ func TestProxyDialerDirectWhenNoProxy(t *testing.T) {
 	t.Setenv("HTTPS_PROXY", "")
 	t.Setenv("https_proxy", "")
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	c, err := ProxyDialer()(context.Background(), "tcp", ln.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.Close()
+	_ = c.Close()
 }
 
 func TestProxySchemeRejected(t *testing.T) {

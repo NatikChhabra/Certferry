@@ -34,7 +34,8 @@ func Served(ctx context.Context, p Probe, dial Dialer) (*x509.Certificate, error
 	if err != nil {
 		return nil, err
 	}
-	defer c.Close()
+	// Only a certificate is read from this connection; a Close error cannot change the answer.
+	defer func() { _ = c.Close() }()
 	if dl, ok := ctx.Deadline(); ok {
 		_ = c.SetDeadline(dl)
 	}

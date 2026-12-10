@@ -17,20 +17,27 @@ func WriteJSON(w io.Writer, rs []Result) error {
 }
 
 // WriteText prints a plain report, one block per target, then a summary.
-func WriteText(w io.Writer, rs []Result) {
+// It returns the first write error.
+func WriteText(w io.Writer, rs []Result) error {
+	var err error
+	p := func(format string, a ...any) {
+		if err == nil {
+			_, err = fmt.Fprintf(w, format, a...)
+		}
+	}
 	var nBreak, nAction, nErr, nOK int
 	for _, r := range rs {
-		fmt.Fprintf(w, "%s\n", r.Target)
+		p("%s\n", r.Target)
 		if r.Error != "" {
 			nErr++
-			fmt.Fprintf(w, "  ERROR   %s\n\n", r.Error)
+			p("  ERROR   %s\n\n", r.Error)
 			continue
 		}
 		trust := "trusted"
 		if !r.Trusted {
 			trust = "NOT trusted: " + r.TrustError
 		}
-		fmt.Fprintf(w, "  cert    %s, %s, %d-day cert, %d days left (%s)\n",
+		p("  cert    %s, %s, %d-day cert, %d days left (%s)\n",
 			r.Subject, r.KeyType, *r.Lifetime, *r.DaysLeft, r.NotAfter.UTC().Format("2006-01-02"))
 		var links []string
 		for i, l := range r.Chain {
@@ -46,13 +53,13 @@ func WriteText(w io.Writer, rs []Result) {
 			}
 			links = append(links, s)
 		}
-		fmt.Fprintf(w, "  chain   %s\n", strings.Join(links, " -> "))
-		fmt.Fprintf(w, "  trust   %s\n", trust)
+		p("  chain   %s\n", strings.Join(links, " -> "))
+		p("  trust   %s\n", trust)
 		if len(r.Findings) == 0 {
-			fmt.Fprintf(w, "  OK      nothing breaks at the 2027 or 2029 changes\n")
+			p("  OK      nothing breaks at the 2027 or 2029 changes\n")
 		}
 		for _, f := range r.Findings {
-			fmt.Fprintf(w, "  %-7s %s\n", f.Severity, f.Message)
+			p("  %-7s %s\n", f.Severity, f.Message)
 		}
 		switch r.Worst() {
 		case Breaks:
@@ -62,10 +69,11 @@ func WriteText(w io.Writer, rs []Result) {
 		default:
 			nOK++
 		}
-		fmt.Fprintln(w)
+		p("\n")
 	}
-	fmt.Fprintf(w, "%d checked: %d break, %d need action, %d fine, %d could not be checked\n",
+	p("%d checked: %d break, %d need action, %d fine, %d could not be checked\n",
 		len(rs), nBreak, nAction, nOK, nErr)
+	return err
 }
 
 // ExitCode is 2 if anything breaks, 1 if anything needs action or failed, else 0.

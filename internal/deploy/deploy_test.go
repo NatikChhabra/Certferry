@@ -146,7 +146,7 @@ func newFake(t *testing.T, initial *Material, rdp bool) *fakeTarget {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	f.addr = ln.Addr().String()
 	cfg := &tls.Config{GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 		f.mu.Lock()
@@ -169,7 +169,7 @@ func newFake(t *testing.T, initial *Material, rdp bool) *fakeTarget {
 				return
 			}
 			go func(c net.Conn) {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				if f.rdp {
 					buf := make([]byte, 19)
 					if _, err := io.ReadFull(c, buf); err != nil {
@@ -293,13 +293,13 @@ func TestDeployNoPreviousCert(t *testing.T) {
 
 func TestRDPRefusesTLS(t *testing.T) {
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	go func() {
 		c, err := ln.Accept()
 		if err != nil {
 			return
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		buf := make([]byte, 19)
 		_, _ = io.ReadFull(c, buf)
 		// RDP_NEG_FAILURE, code 2 (SSL_NOT_ALLOWED_BY_SERVER)
