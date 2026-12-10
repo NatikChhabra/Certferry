@@ -173,7 +173,8 @@ for (const [name, vp] of [["desktop", { width: 1280, height: 800 }], ["phone", {
     const page = await ctx.newPage();
     await page.goto("/", { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot(`home-${name}.png`);
+    // The film frame is checked by its own tests; its poster decode varies run to run, so it is masked here.
+    await expect(page).toHaveScreenshot(`home-${name}.png`, { mask: [page.locator(".film__frame video")] });
     await ctx.close();
   });
 }
