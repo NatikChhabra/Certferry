@@ -1,0 +1,11 @@
+{
+  "name": "boottop-site-tests",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "perf": "node perf.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

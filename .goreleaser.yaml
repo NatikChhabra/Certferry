@@ -1,0 +1,27 @@
+version: 2
+project_name: boottop
+builds:
+  - id: boottop
+    main: ./cmd/boottop
+    binary: boottop
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    goos: [linux, windows, darwin]
+    goarch: [amd64, arm64]
+    ignore:
+      - { goos: windows, goarch: arm64 }
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.ShortCommit}} -X main.date={{.Date}}
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - { goos: windows, formats: [zip] }
+    files: [LICENSE, README.md]
+checksum:
+  name_template: checksums.txt
+changelog:
+  use: github
+  sort: asc
+release:
+  draft: true   # published by hand after the smoke test (see RELEASE.md)
+  prerelease: auto

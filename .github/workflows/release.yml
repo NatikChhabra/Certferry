@@ -1,0 +1,47 @@
+name: release
+# Tag vX.Y.Z -> build every platform, checksums, attest provenance, upload as a DRAFT release.
+# A person publishes the draft after the smoke test (RELEASE.md). Nothing goes public by itself.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    # Never release a commit that is not green: re-run the full tests on the tag.
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - run: go vet ./... && go test -race -count=1 ./...
+  goreleaser:
+    needs: verify
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: '~> v2'
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: smoke test the linux binary from the archive
+        run: |
+          tar -xzf dist/boottop_*_linux_amd64.tar.gz -C /tmp
+          /tmp/boottop version | tee /tmp/v.txt
+          grep -q "${GITHUB_REF_NAME#v}" /tmp/v.txt
+          (cd dist && sha256sum -c --ignore-missing checksums.txt)

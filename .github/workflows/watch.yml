@@ -1,0 +1,49 @@
+name: watch
+# Every 30 min: is prod up, and did THIS scheduler fire on time? GitHub cron can run late or skip.
+# On a problem it opens one issue (GitHub emails the repo owner). It closes the issue when healthy again.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+  actions: read
+jobs:
+  watch:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SITE: https://boottop.pages.dev
+    steps:
+      - name: prod is up and serves the right page
+        id: prod
+        run: |
+          set +e; problems=""
+          for p in "/" "/report.html"; do
+            code=$(curl -s -o /tmp/p.html -w '%{http_code}' --max-time 20 "$SITE$p")
+            [ "$code" = 200 ] || problems="$problems\n- $p returned $code"
+            grep -qi boottop /tmp/p.html || problems="$problems\n- $p has no boottop in it"
+          done
+          printf 'problems<<EOF\n%b\nEOF\n' "$problems" >> "$GITHUB_OUTPUT"
+      - name: scheduler fired on time (gap since the previous scheduled run)
+        id: sched
+        run: |
+          prev=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/watch.yml/runs?event=schedule&per_page=2" --jq '.workflow_runs[1].run_started_at // empty')
+          msg=""
+          if [ -n "$prev" ]; then
+            gap=$(( ($(date +%s) - $(date -d "$prev" +%s)) / 60 ))
+            echo "minutes since previous scheduled run: $gap"
+            [ "$gap" -le 75 ] || msg="- scheduled runs are late: $gap min since the last one (expected 30)"
+          fi
+          printf 'msg<<EOF\n%s\nEOF\n' "$msg" >> "$GITHUB_OUTPUT"
+      - name: open or close the alert issue
+        run: |
+          body=$(printf '%s\n%s' "${{ steps.prod.outputs.problems }}" "${{ steps.sched.outputs.msg }}" | sed '/^$/d')
+          num=$(gh issue list -R "$GITHUB_REPOSITORY" --label watch --state open --json number --jq '.[0].number // empty')
+          if [ -n "$body" ]; then
+            echo "$body"
+            if [ -z "$num" ]; then gh label create watch -R "$GITHUB_REPOSITORY" --force >/dev/null 2>&1 || true; gh issue create -R "$GITHUB_REPOSITORY" --label watch --title "watch: prod or scheduler problem" --body "$body"; else gh issue comment "$num" -R "$GITHUB_REPOSITORY" --body "$body"; fi
+            exit 1
+          elif [ -n "$num" ]; then gh issue close "$num" -R "$GITHUB_REPOSITORY" --comment "healthy again"; fi

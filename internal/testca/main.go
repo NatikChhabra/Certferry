@@ -24,6 +24,9 @@ func main() {
 	out := flag.String("out", ".", "folder")
 	name := flag.String("name", "test.example", "DNS name")
 	flag.Parse()
+	if err := os.MkdirAll(*out, 0o700); err != nil {
+		log.Fatal(err)
+	}
 	caKey, _ := rsa.GenerateKey(rand.Reader, 2048)
 	ca := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "boottop test CA"},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour), IsCA: true,

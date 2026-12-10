@@ -22,10 +22,25 @@ function clean_(v, max) {
   return String(v || "").replace(/[\r\n\t]/g, " ").replace(/^[=+\-@]/, "'").trim().slice(0, max);
 }
 
+// Test signups (the e2e tests, manual checks) never reach the sheet or send mail.
+function isTest_(email) {
+  return /@boottop-test\.invalid$/.test(email) || /\+sitetest@/.test(email);
+}
+
+// Run once by hand, or on a daily time trigger: removes any test rows that got in before this guard existed.
+function cleanTestRows() {
+  const sh = sheet_();
+  const rows = sh.getDataRange().getValues();
+  for (let i = rows.length - 1; i >= 1; i--) {
+    if (isTest_(String(rows[i][1]).toLowerCase())) sh.deleteRow(i + 1);
+  }
+}
+
 function doPost(e) {
   const p = (e && e.parameter) || {};
   const email = clean_(p.email, 254).toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return out_("bad email");
+  if (isTest_(email)) return out_("ok");
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
