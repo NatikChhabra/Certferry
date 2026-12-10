@@ -38,7 +38,18 @@ if ($in.mode -eq 'bind') {
   $b[0].AddSslCertificate($in.thumbprint, $store)
   $b = Get-Binding
 }
-@{ thumbprint = [string]$b[0].certificateHash } | ConvertTo-Json -Compress
+# Read the cert from http.sys, which is what actually serves it; the
+# binding object's certificateHash is not always filled in.
+function Get-BoundThumb($bd) {
+  $p = $bd.bindingInformation.Split(':'); $ip = $p[0]
+  if ($ip -eq '*' -or $ip -eq '') { $ip = '0.0.0.0' }
+  if ($in.host) { $q = "hostnameport=$($in.host):$($in.port)" } else { $q = "ipport=$($ip):$($in.port)" }
+  $out = & netsh http show sslcert $q 2>$null | Out-String
+  if ($out -match 'Certificate Hash\s*:\s*([0-9a-fA-F]{40})') { return $Matches[1].ToUpper() }
+  # Non-English netsh output: fall back to what IIS reports.
+  return ([string]$bd.certificateHash).ToUpper()
+}
+@{ thumbprint = [string](Get-BoundThumb $b[0]) } | ConvertTo-Json -Compress
 `
 
 type iisInput struct {
