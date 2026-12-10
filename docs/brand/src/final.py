@@ -1,4 +1,4 @@
-# Final boottop asset set (locked 10 Dec 2026). Writes the SVGs to docs/brand/. Needs shapely.
+# Final boottop asset set (locked 10 Dec 2026; 10 Dec fix: in the lockup the lock's band sits on the word's waterline). Writes the SVGs to docs/brand/. Needs shapely.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen7
@@ -19,7 +19,8 @@ def wordsvg(top, bot): return f'<svg xmlns="http://www.w3.org/2000/svg" {vb_w}><
 W("wordmark.svg", wordsvg(WH, OXL)); W("wordmark-light.svg", wordsvg(BG, OX)); W("wordmark-mono.svg", wordsvg("currentColor", "currentColor"))
 # icon (lock), geometry spans x -75..75, y 22..214
 lu, ld = halves(body, lwl)
-def lockpaths(top, bot, dx=0, dy=0, s=1.0):
+def lockpaths(top, bot, dx=0, dy=0, s=1.0, wl=None):
+    lu, ld = halves(body, lwl if wl is None else wl)
     tf = lambda geo: affinity.translate(affinity.scale(geo, s, s, origin=(0, 0)), dx, dy)
     return f'<path d="{path(tf(sh))}" fill="{top}"/><path d="{path(tf(lu))}" fill="{top}"/><path d="{path(tf(ld))}" fill="{bot}"/>'
 ivb = 'viewBox="-80 18 160 200"'
@@ -35,6 +36,6 @@ ix = 75 * s; dy = gen7.AT - 22 * s
 gx = ix * 2 + 44
 def lockup(top, bot):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 {gen7.AT-4} {gx+ww+8} {gen7.DB-gen7.AT+8}">'
-            f'{lockpaths(top, bot, dx=ix, dy=dy, s=s)}<g transform="translate({gx} 0)"><path d="{path(wu)}" fill="{top}"/><path d="{path(wd)}" fill="{bot}"/></g></svg>')
+            f'{lockpaths(top, bot, dx=ix, dy=dy, s=s, wl=(WL - dy) / s)}<g transform="translate({gx} 0)"><path d="{path(wu)}" fill="{top}"/><path d="{path(wd)}" fill="{bot}"/></g></svg>')
 W("lockup.svg", lockup(WH, OXL)); W("lockup-light.svg", lockup(BG, OX)); W("lockup-mono.svg", lockup("currentColor", "currentColor"))
 print("ok")

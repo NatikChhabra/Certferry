@@ -105,6 +105,23 @@ jobs:
           ./cf.exe check 127.0.0.1:8443
           ./cf.exe check 127.0.0.1:3389
           exit 0
+      - name: CLI on a plain https site (shop, port 443)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module WebAdministration
+          New-Item -ItemType Directory -Force C:\shop-www | Out-Null
+          Set-Content C:\shop-www\index.html 'shop'
+          New-Website -Name shop -PhysicalPath C:\shop-www -Port 8080 | Out-Null
+          New-WebBinding -Name shop -Protocol https -Port 443 | Out-Null
+          $c = New-SelfSignedCertificate -DnsName 'shop.local' -CertStoreLocation Cert:\LocalMachine\My
+          (Get-WebBinding -Name shop -Protocol https -Port 443).AddSslCertificate($c.Thumbprint, 'My')
+          go build -o boottop.exe ./cmd/boottop
+          go run ./internal/testca -out "$env:RUNNER_TEMP\shop" -name shop.example
+          ./boottop.exe deploy iis -cert "$env:RUNNER_TEMP\shop\fullchain.pem" -key "$env:RUNNER_TEMP\shop\privkey.pem" -site shop -port 443
+          if ($LASTEXITCODE -ne 0) { throw "deploy exit $LASTEXITCODE" }
+          ./boottop.exe check 127.0.0.1:443
+          exit 0
 
   vuln:
     timeout-minutes: 10
