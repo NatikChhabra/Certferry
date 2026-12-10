@@ -42,6 +42,8 @@ if ($in.grant) {
     # A CAPI key seen through the CNG wrapper.
     $cspContainer = $k.Key.KeyName
     $cspProvider = $k.Key.Provider.Provider
+    # PROV_RSA_AES (24) for the AES provider, PROV_RSA_FULL (1) for the others.
+    if ($cspProvider -match 'AES') { $cspType = 24 } else { $cspType = 1 }
   }
   if ($cspContainer) {
     # CAPI key: set the ACL through the provider, the documented way.
