@@ -293,6 +293,7 @@ func TestParseTarget(t *testing.T) {
 		"https://example.com:9443/x": {"example.com", "example.com:9443"},
 		"10.0.0.5:3391":              {"10.0.0.5", "10.0.0.5:3391"},
 		"[2001:db8::1]:443":          {"2001:db8::1", "[2001:db8::1]:443"},
+		"rdp://ts.example":           {"ts.example", "ts.example:3389"},
 	}
 	for in, want := range cases {
 		h, a, err := ParseTarget(in)

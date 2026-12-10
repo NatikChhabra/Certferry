@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/natikchhabra/certferry/internal/rdp"
 )
 
 // Result is the report for one target.
@@ -73,16 +75,20 @@ func ParseTarget(t string) (serverName, addr string, err error) {
 	if t == "" {
 		return "", "", errors.New("empty target")
 	}
+	defPort := "443"
 	if strings.Contains(t, "://") {
 		u, perr := url.Parse(t)
 		if perr != nil {
 			return "", "", perr
 		}
+		if strings.EqualFold(u.Scheme, "rdp") {
+			defPort = "3389"
+		}
 		t = u.Host
 	}
 	host, port, splitErr := net.SplitHostPort(t)
 	if splitErr != nil {
-		host, port = strings.Trim(t, "[]"), "443"
+		host, port = strings.Trim(t, "[]"), defPort
 	}
 	if host == "" {
 		return "", "", fmt.Errorf("no host in %q", t)
@@ -118,6 +124,13 @@ func CheckHost(ctx context.Context, target string, o Options) Result {
 	defer raw.Close()
 	if dl, ok := ctx.Deadline(); ok {
 		_ = raw.SetDeadline(dl)
+	}
+	// RDP (port 3389 or rdp://) needs its connection request before TLS.
+	if _, port, _ := net.SplitHostPort(addr); port == "3389" || strings.HasPrefix(strings.ToLower(target), "rdp://") {
+		if err := rdp.Negotiate(raw); err != nil {
+			r.Error = err.Error()
+			return r
+		}
 	}
 	sni := host
 	if net.ParseIP(host) != nil {
