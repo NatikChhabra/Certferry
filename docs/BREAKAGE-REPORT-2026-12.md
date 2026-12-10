@@ -1,6 +1,6 @@
 # 25 to 30% of HTTPS sites chain to a CA key Chrome stops trusting on 15 Mar 2027
 
-Scan run 10 Dec 2026 from a cloud host with `certferry check`.
+Scan run 10 Dec 2026 from a cloud host with `boottop check`.
 
 ## What changes
 
@@ -41,7 +41,7 @@ Let's Encrypt's ECDSA chain (YE1, YE2 under Root YE and ISRG Root X2) uses P-384
 
 ## Method and limits
 
-- Tool: `certferry check -json -workers 24 -timeout 8s` (this repo, main branch). It reads the chain each server sends and the root the scanning host's trust store picks; a browser may build a different path.
+- Tool: `boottop check -json -workers 24 -timeout 8s` (this repo, main branch). It reads the chain each server sends and the root the scanning host's trust store picks; a browser may build a different path.
 - Apex domains only, port 443. 1,012 of 5,000 did not answer with TLS in time or refused the connection (many list entries are not websites); 147 answered with a cert that did not verify; 2 were seen through the scan host's TLS inspection and dropped. Percentages use publicly trusted hosts only.
 - Random sample seed 20261210. Raw JSON is kept privately; per-site results are not published.
 - The Chrome rule's exact scope (roots vs intermediates vs cross-signs, enterprise roots) is still being clarified. We count any P-256 key in the path.
@@ -49,8 +49,8 @@ Let's Encrypt's ECDSA chain (YE1, YE2 under Root YE and ISRG Root X2) uses P-384
 ## Check your own
 
 ```
-go install github.com/natikchhabra/certferry/cmd/certferry@latest
-certferry check -f hosts.txt
+go install github.com/natikchhabra/boottop/cmd/boottop@latest
+boottop check -f hosts.txt
 ```
 
 It also reads RDP certificates on 3389 and PEM files exported from machines it cannot reach.

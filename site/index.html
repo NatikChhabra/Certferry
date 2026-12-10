@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>certferry: find the certs that break on 15 March 2027</title>
-<meta name="description" content="Chrome stops trusting P-256 CA keys and public certs cap at 100 days on 15 March 2027. certferry checks your hosts and pushes renewed certs to the machines nothing else reaches. Free and open source.">
+<title>boottop: find the certs that break on 15 March 2027</title>
+<meta name="description" content="Chrome stops trusting P-256 CA keys and public certs cap at 100 days on 15 March 2027. boottop checks your hosts and pushes renewed certs to the machines nothing else reaches. Free and open source.">
 <meta name="theme-color" content="#0f0e0c">
 <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
@@ -12,10 +12,10 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
-  <a class="wordmark" href="./">certferry</a>
+  <a class="wordmark" href="./">boottop</a>
   <nav aria-label="Main">
     <a href="report.html">Report</a>
-    <a href="https://github.com/NatikChhabra/Certferry">GitHub</a>
+    <a href="https://github.com/NatikChhabra/Boottop">GitHub</a>
     <a class="nav-action" href="#join">Join the waitlist</a>
   </nav>
 </header>
@@ -24,7 +24,7 @@
   <section class="hero">
     <div class="hero-copy">
       <h1>Certs change on <span class="date">15&nbsp;March&nbsp;2027</span></h1>
-      <p class="lede">Chrome stops trusting P-256 CA keys and public certs cap at 100 days, on the same day. certferry finds what breaks, then pushes the renewed cert to the boxes nothing else reaches.</p>
+      <p class="lede">Chrome stops trusting P-256 CA keys and public certs cap at 100 days, on the same day. boottop finds what breaks, then pushes the renewed cert to the boxes nothing else reaches.</p>
       <form class="join" data-join>
         <label for="email-top">Work email</label>
         <div class="join-row">
@@ -34,8 +34,8 @@
         <p class="form-note" role="status" aria-live="polite"></p>
       </form>
     </div>
-    <figure class="hero-out" data-ui role="img" aria-label="Real output of certferry check for reddit.com: a 180 day cert, flagged because renewals go to at least 4 a year from 15 March 2027 and the issuer looks hand renewed.">
-<pre><span class="o-host">$ certferry check reddit.com</span>
+    <figure class="hero-out" data-ui role="img" aria-label="Real output of boottop check for reddit.com: a 180 day cert, flagged because renewals go to at least 4 a year from 15 March 2027 and the issuer looks hand renewed.">
+<pre><span class="o-host">$ boottop check reddit.com</span>
 
 <span class="o-host">reddit.com</span>
   cert    *.reddit.com, RSA 2048, 180-day cert, 69 days left
@@ -131,7 +131,7 @@ deployed: true, rolled back: false</pre>
         </ul>
       </div>
     </div>
-    <p>Free and open source under the AGPL. Install with <code>go install github.com/natikchhabra/certferry/cmd/certferry@latest</code></p>
+    <p>Free and open source under the AGPL. Install with <code>go install github.com/natikchhabra/boottop/cmd/boottop@latest</code></p>
   </section>
 
   <section class="close" id="join" aria-labelledby="join-h">
@@ -157,8 +157,8 @@ deployed: true, rolled back: false</pre>
 </main>
 
 <footer class="foot">
-  <p class="foot-name">certferry</p>
-  <p>Built by Natik Chhabra. Questions: <a href="mailto:natikchhabra22may@gmail.com">natikchhabra22may@gmail.com</a>. Read the <a href="report.html">December report</a>. Code on <a href="https://github.com/NatikChhabra/Certferry">GitHub</a>.</p>
+  <p class="foot-name">boottop</p>
+  <p>Built by Natik Chhabra. Questions: <a href="mailto:natikchhabra22may@gmail.com">natikchhabra22may@gmail.com</a>. Read the <a href="report.html">December report</a>. Code on <a href="https://github.com/NatikChhabra/Boottop">GitHub</a>.</p>
 </footer>
 <script src="app.js" defer></script>
 </body>

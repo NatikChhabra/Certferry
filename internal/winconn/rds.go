@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/natikchhabra/certferry/internal/deploy"
+	"github.com/natikchhabra/boottop/internal/deploy"
 )
 
 // RDS sets the certificate of the Remote Desktop listener (Session Host or

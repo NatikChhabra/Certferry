@@ -1,8 +1,8 @@
-# certferry
+# boottop
 
 Early work in progress. Not ready for production use.
 
-certferry will renew TLS certificates and deploy them to machines that cannot do it on their own: IIS, RDS and Exchange on Windows, Java apps, HAProxy and nginx, Proxmox and OPNsense. It is aimed at MSPs and small IT teams. Private keys are made on an agent inside your network and never leave it.
+boottop will renew TLS certificates and deploy them to machines that cannot do it on their own: IIS, RDS and Exchange on Windows, Java apps, HAProxy and nginx, Proxmox and OPNsense. It is aimed at MSPs and small IT teams. Private keys are made on an agent inside your network and never leave it.
 
 Today only one piece works: a free deadline checker.
 
@@ -14,15 +14,15 @@ Three dated changes will break or burden a lot of certificates:
 - 15 Mar 2027: public certs last at most 100 days.
 - 15 Mar 2029: public certs last at most 47 days, so renewing by hand stops being realistic.
 
-`certferry check` tells you which of your hosts are hit and when.
+`boottop check` tells you which of your hosts are hit and when.
 
 ```
-go install github.com/natikchhabra/certferry/cmd/certferry@latest
+go install github.com/natikchhabra/boottop/cmd/boottop@latest
 
-certferry check example.com mail.example.com:443
-certferry check -f hosts.txt
-certferry check -json -f hosts.txt > report.json
-certferry check -pem exported-cert.pem -name rds.example.local
+boottop check example.com mail.example.com:443
+boottop check -f hosts.txt
+boottop check -json -f hosts.txt > report.json
+boottop check -pem exported-cert.pem -name rds.example.local
 ```
 
 Sample, from real public hosts on 10 Dec 2026 (full run in [docs/sample-output.txt](docs/sample-output.txt)):

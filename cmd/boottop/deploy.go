@@ -8,15 +8,15 @@ import (
 	"io"
 	"time"
 
-	"github.com/natikchhabra/certferry/internal/deploy"
-	"github.com/natikchhabra/certferry/internal/winconn"
+	"github.com/natikchhabra/boottop/internal/deploy"
+	"github.com/natikchhabra/boottop/internal/winconn"
 )
 
-const deployUsage = `certferry deploy: put a certificate on a service, prove it is served, roll back if not
+const deployUsage = `boottop deploy: put a certificate on a service, prove it is served, roll back if not
 
 Usage:
-  certferry deploy iis -cert fullchain.pem -key privkey.pem -site "Default Web Site" [-port 443] [-host name]
-  certferry deploy rds -cert fullchain.pem -key privkey.pem [-listener RDP-Tcp]
+  boottop deploy iis -cert fullchain.pem -key privkey.pem -site "Default Web Site" [-port 443] [-host name]
+  boottop deploy rds -cert fullchain.pem -key privkey.pem [-listener RDP-Tcp]
 
 Run it on the Windows server itself, as an administrator. The old certificate
 stays in the store; if the live service does not serve the new one, the old

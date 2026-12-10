@@ -1,5 +1,5 @@
-// certferry: certificate deployment for machines that cannot renew themselves.
-// This build ships only the free deadline checker: `certferry check`.
+// boottop: certificate deployment for machines that cannot renew themselves.
+// This build ships only the free deadline checker: `boottop check`.
 package main
 
 import (
@@ -12,16 +12,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/natikchhabra/certferry/internal/check"
-	"github.com/natikchhabra/certferry/internal/winconn"
+	"github.com/natikchhabra/boottop/internal/check"
+	"github.com/natikchhabra/boottop/internal/winconn"
 )
 
-const usage = `certferry check: which of your certificates break at the 2027 and 2029 changes
+const usage = `boottop check: which of your certificates break at the 2027 and 2029 changes
 
 Usage:
-  certferry check [flags] host[:port] ...
-  certferry check [flags] -f hosts.txt
-  certferry check [flags] -pem cert.pem [-name host]
+  boottop check [flags] host[:port] ...
+  boottop check [flags] -f hosts.txt
+  boottop check [flags] -pem cert.pem [-name host]
 
 Checks, per host:
   - Chrome stops trusting chains with an ECDSA P-256 CA key on 2027-03-15
@@ -60,7 +60,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	noProxy := fs.Bool("no-proxy", false, "ignore HTTPS_PROXY and connect directly")
 	fs.Usage = func() { fmt.Fprint(stderr, usage); fs.PrintDefaults() }
 	// Go's flag package stops at the first host; keep parsing so
-	// "certferry check host -json" works too.
+	// "boottop check host -json" works too.
 	var hosts []string
 	for {
 		if err := fs.Parse(args); err != nil {

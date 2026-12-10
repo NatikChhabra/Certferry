@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/natikchhabra/certferry/internal/deploy"
+	"github.com/natikchhabra/boottop/internal/deploy"
 )
 
 var it = deploy.Options{Attempts: 15, Wait: 2 * time.Second}

@@ -1,6 +1,6 @@
-// certferry waitlist: Google Apps Script web app bound to a Google Sheet.
+// boottop waitlist: Google Apps Script web app bound to a Google Sheet.
 // Setup (once, signed in as the outreach Google account):
-// 1. Create a Sheet named "certferry waitlist". Extensions > Apps Script. Paste this file.
+// 1. Create a Sheet named "boottop waitlist". Extensions > Apps Script. Paste this file.
 // 2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
 // 3. Copy the /exec URL into ENDPOINT in site/app.js and into SELF_URL below.
 // Rows: time, email, company, devices, page, status (pending/confirmed), token, confirmed_at.
@@ -39,11 +39,11 @@ function doPost(e) {
     const link = SELF_URL + "?confirm=" + encodeURIComponent(token);
     MailApp.sendEmail({
       to: email,
-      subject: "Confirm your certferry waitlist spot",
+      subject: "Confirm your boottop waitlist spot",
       name: "Natik Chhabra",
       body:
-        "Hi,\n\nClick this to confirm you want the certferry release email:\n" + link +
-        "\n\nIf you didn't sign up, ignore this and nothing else will arrive.\n\nNatik\nhttps://github.com/NatikChhabra/Certferry",
+        "Hi,\n\nClick this to confirm you want the boottop release email:\n" + link +
+        "\n\nIf you didn't sign up, ignore this and nothing else will arrive.\n\nNatik\nhttps://github.com/NatikChhabra/Boottop",
     });
   } finally {
     lock.releaseLock();
@@ -53,14 +53,14 @@ function doPost(e) {
 
 function doGet(e) {
   const token = e && e.parameter && e.parameter.confirm;
-  if (!token) return HtmlService.createHtmlOutput("certferry waitlist");
+  if (!token) return HtmlService.createHtmlOutput("boottop waitlist");
   const sh = sheet_();
   const rows = sh.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     if (rows[i][6] === token) {
       sh.getRange(i + 1, 6).setValue("confirmed");
       sh.getRange(i + 1, 8).setValue(new Date());
-      return HtmlService.createHtmlOutput("<p style='font:18px system-ui;padding:2rem'>You're on the certferry waitlist. One email when your machines are covered.</p>");
+      return HtmlService.createHtmlOutput("<p style='font:18px system-ui;padding:2rem'>You're on the boottop waitlist. One email when your machines are covered.</p>");
     }
   }
   return HtmlService.createHtmlOutput("<p style='font:18px system-ui;padding:2rem'>That link didn't match a signup. Try signing up again.</p>");

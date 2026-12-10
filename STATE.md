@@ -1,9 +1,9 @@
-# certferry STATE (read first in a fresh session)
+# boottop STATE (read first in a fresh session)
 
-Updated 10 Dec 2026. Name locked: certferry. Repo public, README says early. Nothing announced until Natik OKs launch.
+Updated 10 Dec 2026. Name locked: boottop. Repo public, README says early. Nothing announced until Natik OKs launch.
 
 ## Done
-- `certferry check`: deadline checker (P-256 CA distrust, 100 and 47 day caps, expiry, weak keys, RDP on 3389), JSON, proxy, PEM. CI green.
+- `boottop check`: deadline checker (P-256 CA distrust, 100 and 47 day caps, expiry, weak keys, RDP on 3389), JSON, proxy, PEM. CI green.
 - Deploy core `internal/deploy`: Current, Install, Bind, live verify by handshake, rollback plus re-verify of the old cert.
 - Windows connectors `internal/winconn`: IIS (one https binding) and RDS (RDP-Tcp listener, NETWORK SERVICE key read). Branch `connector/windows`, real IIS + RDP tests on the Windows runner.
 - Packaging on branch `release/packaging`: GoReleaser, GitHub Action (tested), Scoop, Homebrew, winget manifests with placeholders.
@@ -21,18 +21,18 @@ Updated 10 Dec 2026. Name locked: certferry. Repo public, README says early. Not
 - Keys stay in memory and go to the target over stdin, the SSH channel or the API body. Never on the command line, never in logs, never in a temp file that outlives the call (if a file is unavoidable: 0600, removed in a defer, test proves it).
 - User values never pasted into shell or script text. Pass them as JSON, env or API fields. Test that a name with quotes and `;` does not reach the script text.
 - Probe defaults to the service's own port on the target host.
-- Exit codes and report shape come from `deploy.Report`; the CLI adds a `deploy <kind>` subcommand with flags in `cmd/certferry/deploy.go`.
+- Exit codes and report shape come from `deploy.Report`; the CLI adds a `deploy <kind>` subcommand with flags in `cmd/boottop/deploy.go`.
 
 ## 2. Java keystore (Tomcat)
-- Target fields: KeystorePath, KeystoreType (PKCS12 default, JKS read only), Alias (default "certferry"), StorePassword from env `CERTFERRY_STORE_PASS` (never a flag), RestartCmd (e.g. `systemctl restart tomcat` or a Windows service name), Probe addr.
+- Target fields: KeystorePath, KeystoreType (PKCS12 default, JKS read only), Alias (default "boottop"), StorePassword from env `BOOTTOP_STORE_PASS` (never a flag), RestartCmd (e.g. `systemctl restart tomcat` or a Windows service name), Probe addr.
 - Current: read the keystore (Go: `software.sslmate.com/src/go-pkcs12` for PKCS12), return the thumbprint under Alias.
-- Install: write a NEW keystore file next to the old one (`<path>.certferry-<thumb>`), same type and password, containing only the new entry plus chain. Keep the old file untouched.
-- Bind: atomically swap: rename old to `<path>.certferry-prev`, rename new into place, run RestartCmd. Rollback = Bind(prev): rename prev back, restart.
+- Install: write a NEW keystore file next to the old one (`<path>.boottop-<thumb>`), same type and password, containing only the new entry plus chain. Keep the old file untouched.
+- Bind: atomically swap: rename old to `<path>.boottop-prev`, rename new into place, run RestartCmd. Rollback = Bind(prev): rename prev back, restart.
 - Integration test: Tomcat 10 in a container on the Linux runner with a PKCS12 connector on 8443, deploy, verify, forced rollback.
 
 ## 3. HAProxy and nginx over SSH
 - SSH with `golang.org/x/crypto/ssh`, key auth only, known_hosts required (no blind trust). Dedicated user; sudo rule limited to the reload command.
-- nginx: write PEM chain and key to `<dir>/certferry-<thumb>.crt|.key` (key 0600) via SFTP or `cat > file` over stdin; Bind = point a symlink `<dir>/certferry-live.crt|.key` at them (nginx config references the symlinks), run `nginx -t` then `systemctl reload nginx`. If `nginx -t` fails, do not reload; rollback the symlink.
+- nginx: write PEM chain and key to `<dir>/boottop-<thumb>.crt|.key` (key 0600) via SFTP or `cat > file` over stdin; Bind = point a symlink `<dir>/boottop-live.crt|.key` at them (nginx config references the symlinks), run `nginx -t` then `systemctl reload nginx`. If `nginx -t` fails, do not reload; rollback the symlink.
 - HAProxy: same files as one combined PEM; Bind via the runtime API (`set ssl cert <live path>` + `commit ssl cert`) when the stats socket is reachable, else symlink + `haproxy -c -f` + reload.
 - Current: read the symlink target and the cert it points to.
 - Integration test: nginx and HAProxy containers with sshd on the Linux runner.
@@ -53,4 +53,4 @@ Updated 10 Dec 2026. Name locked: certferry. Repo public, README says early. Not
 - Review and merge `connector/windows` and `release/packaging` (merges need Natik's OK while auto mode blocks them).
 - Waitlist: Cloudflare Pages (existing account) for the page; storage and double opt-in emails via a Google Apps Script web app on Natik's Google account (Sheet = database and export, MailApp = confirmation mail, free). Needs his sign-in once.
 - Breakage report from a real scan (docs/), HN and LinkedIn drafts for his OK.
-- Design partners: 15 candidates with drafts in project files `certferry/DESIGN-PARTNERS.md`, awaiting his daily batch OK.
+- Design partners: 15 candidates with drafts in project files `boottop/DESIGN-PARTNERS.md`, awaiting his daily batch OK.
