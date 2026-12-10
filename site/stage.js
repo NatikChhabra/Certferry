@@ -10,7 +10,16 @@ const mix = (a, b, t) => a + (b - a) * t;
 
 if (stage) {
   const cam = $('[data-cam]', stage), win = $('.plane--browser', stage), ticket = $('[data-ticket]', stage);
-  const machs = [...stage.querySelectorAll('.mach')], log = $('[data-log]', stage);
+  const machs = [...stage.querySelectorAll('.mach')], log = $('[data-log]', stage), what = $('[data-what]', stage);
+  // each card's expiry date rolls forward like a mechanical counter once its renewal is checked
+  stage.querySelectorAll('[data-odo]').forEach(o => {
+    const [a, b] = o.dataset.odo.split('|'); let k = 0;
+    o.setAttribute('aria-label', b); o.innerHTML = [...a].map((ch, n) => {
+      if (ch === b[n] || !/\d/.test(ch)) return `<span class="odo__f" aria-hidden="true">${ch}</span>`;
+      const seq = []; let d = +ch; do { seq.push(d); d = (d + 1) % 10; } while (d !== +b[n]); seq.push(+b[n]);
+      return `<span class="odo__c" aria-hidden="true"><span class="odo__s" style="--n:${seq.length - 1};--d:${(k++) * 70}ms">${seq.map(x => `<span>${x}</span>`).join('')}</span></span>`;
+    }).join('');
+  });
   const clock = $('[data-clock]', stage), when = $('[data-when]', stage), cap = $('[data-cap]', stage), end = $('[data-end]', stage);
   const h1 = $('[data-h1]', stage), shade = $('.stage__shade', stage), clockBox = $('.stage__clock', stage), bar = document.querySelector('[data-joinbar]'), foot = document.querySelector('#contact');
 
@@ -20,9 +29,9 @@ if (stage) {
     ['rds-gw01', 'RD Gateway SSL certificate set, TSGateway service reloaded'],
     ['rds-gw01', '<b>live check 443, 3389: serving new cert, chain OK</b>'],
     ['iis-web02', 'key made in LocalMachine\\WebHosting'],
-    ['iis-web02', 'issued, 3 names: intranet., hr., wiki.corvelfreight.com'],
+    ['iis-web02', 'issued, 3 names: intranet., hr., wiki.example.com'],
     ['iis-web02', 'bindings updated: 3 sites, SNI on'],
-    ['iis-web02', '<em>live check wiki.corvelfreight.com: old cert still served, rolled back in 2.1 s</em>'],
+    ['iis-web02', '<em>live check wiki.example.com: old cert still served, rolled back in 2.1 s</em>'],
     ['iis-web02', '<b>binding fixed to SNI, retried: serving new cert</b>'],
     ['fw-edge', 'key made on the firewall'],
     ['fw-edge', 'DNS-01 challenge via the DNS API, no inbound port opened'],
@@ -53,9 +62,9 @@ if (stage) {
     const mw = machs[0].offsetWidth, gap = mw + (phone ? 120 : 90);
     // fit the browser between the headline and the email bar, at any screen height
     const pin = stage.querySelector('.stage__pin'), body = win.querySelector('.win__body'), head = stage.querySelector('.stage__head');
-    const cueEl = stage.querySelector('[data-cue]'), hd = h1.style.display; h1.style.display = ''; if (cueEl) cueEl.style.display = '';
+    const cueEl = stage.querySelector('[data-cue]'), hd = h1.style.display; h1.style.display = ''; if (cueEl) cueEl.style.display = ''; if (what) what.style.display = '';
     const hb = head.getBoundingClientRect().bottom - pin.getBoundingClientRect().top;
-    h1.style.display = hd;
+    h1.style.display = hd; if (what) what.style.display = hd;
     const barH = bar ? bar.offsetHeight : 0, pad = phone ? 18 : 28, chrome = win.offsetHeight - body.offsetHeight;
     const bodyH = clamp(innerHeight - barH - hb - pad * 2 - chrome, phone ? 150 : 170, phone ? 420 : 400);
     body.style.height = bodyH + 'px';
@@ -94,39 +103,37 @@ if (stage) {
     el.style.opacity = o;
   };
 
-  const mt = [0, 0, 0, 0], LEAD = 600, STEP = 550, WARN = 6600, HOLDS = [3600, 5000, 4600, 3200], HOLD1 = 5000, MONDAY = 5000; /* each beat stays long enough to read its caption at 225 words a minute */
-  let failCap = false, last = -1, tInDone = false, t0 = performance.now(), ps = 0, pT = 0, tPrev = 0, looping = false, started = false, visible = true, monT = 0, endOn = false, holdTo = t0 + 6000;
-  const cue = stage.querySelector('[data-cue]'), ctl = stage.querySelector('[data-ctl]');
-  // The story runs on its own clock, like a film: scrolling or a short wait starts it, nothing is tied to the scroll position.
-  // Story speed per stretch of the timeline (story units per second); the machines and the Monday page also wait on clocks.
-  const SPEED = [[.10, 9], [.31, .025], [.70, .09], [.84, .045], [1.01, .06]];
-  const speedAt = (x) => { for (const [lim, v] of SPEED) if (x < lim) return v; return .06; };
-  const loop = () => { if (!looping && visible) { looping = true; tPrev = performance.now(); requestAnimationFrame(tick); } };
-  const begin = () => { if (started) return; started = true; stage.classList.add('is-run'); pT = 1; if (cue) cue.classList.add('gone'); setCtl(); loop(); };
-  const setCtl = () => { if (!ctl) return; const done = ps >= 1; ctl.hidden = !started || ps < .15; ctl.textContent = done ? 'Watch again' : (innerWidth < 768 ? 'Skip' : 'Skip to the end'); ctl.dataset.mode = done ? 'replay' : 'skip'; };
+  const mt = [0, 0, 0, 0], LEAD = 250, STEP = 190, WARN = 2300, HOLDS = [1300, 2300, 1300, 1200], HOLD1 = 2300, MONDAY = 2200;
+  let failCap = false, last = -1, tInDone = false, t0 = performance.now(), ps = 0, pT = 0, tPrev = 0, looping = false, started = false, visible = true, monT = 0, endOn = false, holdTo = t0 + 4500, vBoost = 0, yPrev = scrollY;
+  const cue = stage.querySelector('[data-cue]');
+  // The story plays on its own clock (about 23 s). Scrolling inside the stage pushes it ahead: each scrolled pixel adds
+  // eased speed that dies away, and the story never lags behind how far through the stage the visitor has scrolled.
+  const SPEED = [[.10, 9], [.31, .065], [.70, .10], [.84, .10], [1.01, .13]];
+  const speedAt = (x) => { for (const [lim, v] of SPEED) if (x < lim) return v; return .13; };
+  const loop = () => { if (!looping && visible) { looping = true; tPrev = performance.now(); yPrev = scrollY; requestAnimationFrame(tick); } };
+  const begin = () => { if (started) return; started = true; pT = 1; if (cue) cue.classList.add('gone'); loop(); };
   const tick = (now) => {
     const dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now;
     if (!visible) { looping = false; return; }
-    ps = Math.min(pT, ps + speedAt(ps) * dt);
-    if (now < holdTo) ps = Math.min(ps, .10); // the opening line stays up long enough to read, even if the visitor scrolls at once
-    // the camera waits on each machine until its checks have run and been seen
+    // scroll read once per frame (no scroll listener): how far through the stage, and how fast the visitor is going
+    const y = scrollY, dy = y - yPrev; yPrev = y;
+    const span = stage.offsetHeight - innerHeight, f = span > 0 ? clamp((y - stage.offsetTop) / (span * .85)) : 0;
+    if (dy > 0 && started) vBoost = Math.min(.9, vBoost + dy / innerHeight * .9);
+    vBoost *= Math.exp(-dt * 3.2);
+    const pushed = vBoost > .02 || f > ps + .01;
+    ps = Math.min(pT, ps + (speedAt(ps) + vBoost) * dt);
+    if (started && f > ps) ps = Math.min(pT, ps + (f - ps) * Math.min(1, dt * 5)); // catch up with the scroll, eased, never a jump
+    if (now < holdTo && !pushed) ps = Math.min(ps, .10); // the opening line gets a moment unless the visitor is already scrolling
+    // the camera waits on each machine until its checks have run, unless the visitor is scrolling ahead
     let busy = false;
     for (let i = 0; i < 4; i++) { const a = .30 + i * .1, need = 4 * STEP + (i === 1 ? WARN : 0) + (i === 0 ? LEAD : 0) + HOLDS[i];
-      if (ps >= a && mt[i] && now - mt[i] < need) { busy = true; if (ps > a + .075) ps = a + .075; } }
-    // the working Monday stays up long enough to read
-    if (ps >= .80) { if (!monT) monT = now; if (now - monT < MONDAY) { busy = true; ps = Math.min(ps, .80); } }
+      if (ps >= a && mt[i] && now - mt[i] < need) { if (pushed) mt[i] = Math.min(mt[i], now - need * Math.min(1, (ps - a) / .1)); else { busy = true; if (ps > a + .075) ps = a + .075; } } }
+    if (ps >= .80 && !pushed) { if (!monT) monT = now; if (now - monT < MONDAY) { busy = true; ps = Math.min(ps, .80); } }
     render(ps);
-    if (ps >= 1 && ctl && ctl.dataset.mode !== 'replay') setCtl();
-    if (ctl && ctl.hidden && started && ps >= .15) setCtl(); // after the headline has gone, so it never sits on it
-    if (ps < pT || !tInDone || busy) requestAnimationFrame(tick); else looping = false;
+    if (ps < pT || !tInDone || busy || vBoost > .001) requestAnimationFrame(tick); else looping = false;
   };
-  if (ctl) ctl.addEventListener('click', () => {
-    const now = performance.now();
-    if (ctl.dataset.mode === 'replay') { mt.fill(0); monT = 0; ps = .10; pT = 1; last = -1; }
-    else { mt.fill(now - 1e5); monT = now - 1e5; holdTo = 0; ps = pT = 1; last = -1; render(1); }
-    setCtl(); loop();
-  });
   window.__storyLag = () => (started ? pT - ps : 1);
+  window.__storyP = () => ps;
   window.__storyStart = begin;
   const render = (p) => {
     if (Math.abs(p - last) < 0.0002 && tInDone && !mt.some((m, i) => m && performance.now() - m < 4 * STEP + WARN + LEAD + 4600)) return; last = p;
@@ -195,16 +202,14 @@ if (stage) {
 
     // clock and caption
     let c = 'Mon 08:12', w = 'Monday morning', cp = 'The intranet certificate on your Windows server ran out at 23:59 on Sunday. Nobody had it on a list.';
-    if (p >= .17 && p < .29) { const d = Math.round(30 * seg(p, .17, .28)); c = d ? `${d} day${d === 1 ? '' : 's'} back` : 'Mon 08:12'; w = 'Rewinding'; cp = 'Back to 30 days before it ran out, when boottop renewed it.'; }
-    else if (p >= .29 && p < .715) { c = shown ? ts(shown - 1).slice(0, 5) : '02:00'; w = '30 days before it runs out'; cp = 'The agent on each machine makes the key there, gets the certificate, binds it and checks it live. If the check fails it rolls back.'; if (failCap === 1) cp = 'On iis-web02 one site still served the old certificate, so the agent rolled it back in 2.1 s. Nobody saw an error.'; else if (failCap === 2) cp = 'Then it fixed the binding and checked again. All three sites now serve the new certificate.';
-      else if (p > .4751 && p < .585) cp = 'fw-edge is a firewall with no open port, so the certificate is issued over DNS and pushed in through the firewall\'s own API.';
-      else if (p > .5751) cp = 'erp-app is a Java app. The key is made inside its keystore and Tomcat restarts on the new certificate.'; }
-    else if (p >= .715) { c = 'Mon 08:12'; w = 'The same Monday'; cp = 'Same Monday, 08:12. The intranet opens. Nobody notices anything.'; }
+    if (p >= .17 && p < .29) { const d = Math.round(30 * seg(p, .17, .28)); c = d ? `${d} day${d === 1 ? '' : 's'} back` : 'Mon 08:12'; w = 'Rewinding'; cp = '30 days earlier.'; }
+    else if (p >= .29 && p < .715) { c = shown ? ts(shown - 1).slice(0, 5) : '02:00'; w = '30 days before it runs out'; cp = 'boottop renews each cert, binds it, checks it live, and rolls back if the check fails.'; if (failCap === 1) cp = 'iis-web02 failed its check. Rolled back in 2.1 s.'; else if (failCap === 2) cp = 'Binding fixed, checked again: passed.'; }
+    else if (p >= .715) { c = 'Mon 08:12'; w = 'The same Monday'; cp = 'Same Monday, 08:12. Nothing broke.'; }
     if (clock.textContent !== c) clock.textContent = c;
     if (when.textContent !== w) when.textContent = w; if (cap.textContent !== cp) cap.textContent = cp;
     const endIn = seg(p, .845, .91);
     clockBox.style.opacity = cap.style.opacity = 1 - seg(p, .84, .89);
-    h1.style.opacity = 1 - seg(p, .10, .15); h1.style.display = p > .158 ? 'none' : '';
+    h1.style.opacity = 1 - seg(p, .10, .15); h1.style.display = p > .158 ? 'none' : ''; if (what) { what.style.opacity = h1.style.opacity; what.style.display = h1.style.display; }
     cap.style.opacity = Math.min(+cap.style.opacity, 1 - seg(p, .11, .15) + seg(p, .17, .20)); if (cue) cue.style.display = h1.style.display;
     end.style.opacity = endIn; end.style.transform = `translateY(${(1 - endIn) * 24}px)`;
     if ((endIn > .5) !== endOn) { endOn = endIn > .5; end.classList.toggle('on', endOn); stage.classList.toggle('is-end', endOn); syncBar(); }
@@ -219,11 +224,11 @@ if (stage) {
   if (foot) new IntersectionObserver(es => { footOn = es[0].isIntersecting; syncBar(); }, { threshold: 0 }).observe(foot);
 
   const start = () => {
-    if (reduce.matches) { end.style.opacity = 1; end.classList.add('on'); machs.forEach(m => m.querySelectorAll('li').forEach(li => li.classList.add('on'))); log.innerHTML = LOG.map(([h, t]) => `${h.padEnd(10)} ${t}`).slice(-6).map(l => `<div>${l}</div>`).join(''); win.dataset.mode = 'without'; return; }
+    if (reduce.matches) { end.style.opacity = 1; end.classList.add('on'); machs.forEach(m => { m.classList.add('done'); m.querySelectorAll('li').forEach(li => li.classList.add('on')); }); log.innerHTML = LOG.map(([h, t]) => `${h.padEnd(10)} ${t}`).slice(-6).map(l => `<div>${l}</div>`).join(''); win.dataset.mode = 'without'; return; }
     measure(); last = -1; render(0); stage.classList.add('is-ready'); loop();
     const sentinel = stage.querySelector('[data-start]');
     if (sentinel) new IntersectionObserver(es => { if (!es[0].isIntersecting && scrollY > 0) begin(); }).observe(sentinel);
-    setTimeout(begin, 8000); // time to read the headline, then it plays by itself
+    setTimeout(begin, 4500); // a moment for the headline, then it plays by itself
     if (cue) cue.addEventListener('click', begin);
     addEventListener('resize', () => { measure(); last = -1; render(ps); });
   };

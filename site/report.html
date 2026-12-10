@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>25 to 30% of HTTPS sites chain to a CA key Chrome stops trusting in March 2027 | boottop</title>
-<meta name="description" content="We scanned 5,000 domains from the Tranco list in December 2026. 25 to 30% chain to an ECDSA P-256 CA key, which Chrome stops trusting on 15 March 2027. Method, numbers and limits.">
+<meta name="description" content="I scanned 5,000 domains from the Tranco list in December 2026. 25 to 30% chain to an ECDSA P-256 CA key, which Chrome stops trusting on 15 March 2027. Method, numbers and limits.">
 <meta property="og:type" content="article">
 <meta property="og:title" content="25 to 30% of HTTPS sites chain to a CA key Chrome stops trusting in March 2027">
 <meta property="og:description" content="A scan of 5,000 domains: who Chrome's P-256 cutoff and the 100-day certificate cap hit, with method and limits.">
-<meta property="og:image" content="https://boottop.pages.dev/card.png">
+<meta property="og:image" content="https://boottop.pages.dev/card.png?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="boottop: server certs drop from 398 to 100 days in March 2027, then 47. boottop renews, checks and rolls back.">
 <meta property="og:url" content="https://boottop.pages.dev/report">
 <link rel="canonical" href="https://boottop.pages.dev/report">
 <meta name="twitter:card" content="summary_large_image">
@@ -53,7 +56,7 @@
       <div class="nav__item"><a class="nav__link" href="./#check">Free check</a></div>
       <div class="nav__item"><a class="nav__link" href="report" aria-current="page">Breakage report</a></div>
     </nav>
-    <div class="nav__actions"><a class="btn btn--primary btn-dip" href="#contact">Join the waitlist</a></div>
+    <div class="nav__actions"><a class="btn btn--primary btn-dip" href="#contact">Get the Windows build first</a></div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </div>
 </header>
@@ -139,20 +142,14 @@ boottop check -f hosts.txt</code></pre>
     <div class="closing__cta close--type">
       <div class="section-head">
         <h2 id="close-h">Join the waitlist</h2>
-        <p>Free while it is early. One email when the Windows agent is ready, nothing else.</p>
+        <p>You get the Windows build before it is public, and a say in which machine it supports next. One email when it is ready. No newsletter, and I don't share your address.</p>
       </div>
-      <form class="form join" data-waitlist action="mailto:waitlist@boottop.example" method="post" enctype="text/plain" data-endpoint="" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+      <form class="form join" data-waitlist action="#contact" method="post" data-endpoint="" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
         <div class="field"><label for="f-email">Work email</label>
           <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
           <p class="field__error" id="f-email-err" hidden>Write an email address with an @, like you@company.com.</p></div>
-        <div class="field"><label for="f-company">Company (optional)</label>
-          <input id="f-company" name="company" type="text" autocomplete="organization" aria-describedby="f-company-err">
-          <p class="field__error" id="f-company-err" hidden>Write your company's name, or leave it empty.</p></div>
-        <div class="field"><label for="f-devices">Machines with certificates (optional)</label>
-          <input id="f-devices" name="devices" type="text" inputmode="numeric" autocomplete="off" aria-describedby="f-devices-err">
-          <p class="field__error" id="f-devices-err" hidden>Write a rough number, like 40.</p></div>
         <input type="hidden" name="page" value="report">
-        <div class="btn-row"><button class="btn btn--primary btn-dip" type="submit">Join the waitlist</button></div>
+        <div class="btn-row"><button class="btn btn--primary btn-dip" type="submit">Get the Windows build first</button></div>
         <p class="form__status" role="status" data-form-status></p>
       </form>
     </div>
@@ -173,12 +170,12 @@ boottop check -f hosts.txt</code></pre>
 </footer>
   <nav class="joinbar" data-joinbar aria-label="Join the waitlist">
     <div class="wrap joinbar__in">
-      <p class="joinbar__say"><b>boottop</b> renews the certificates ACME can't reach.</p>
-      <form class="form joinbar__form" data-waitlist action="mailto:waitlist@boottop.example" method="post" enctype="text/plain" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+      <p class="joinbar__say"><img class="wm" src="wordmark.svg" alt="boottop" width="71" height="25"> renews the certs other ACME tools leave on disk. From 15 March 2027 they last 100 days at most.</p>
+      <form class="form joinbar__form" data-waitlist action="#contact" method="post" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
         <label class="joinbar__label" for="j-email">Work email</label>
         <input id="j-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="Work email">
         <input type="hidden" name="page" value="report-bar">
-        <button class="btn btn--primary btn-dip" type="submit">Join<span class="hide-sm">&nbsp;the waitlist</span></button>
+        <button class="btn btn--primary btn-dip" type="submit">Get it first</button>
         <p class="form__status" role="status" data-form-status></p>
       </form>
     </div>
