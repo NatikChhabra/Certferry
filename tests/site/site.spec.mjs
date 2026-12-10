@@ -82,15 +82,20 @@ for (const [path, input] of [["/", "#f-email"], ["/", "#j-email"], ["/report.htm
   });
 }
 
-test("story: plays by itself, skip jumps to the sign-up, and the email bar is there from the first screen", async ({ page }) => {
+test("story: plays by itself in under 30 s, scrolling pushes it ahead, the email bar is there from the first screen", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".joinbar")).toBeInViewport();
   await page.evaluate(() => window.__storyStart());
-  const skip = page.locator("[data-ctl]");
-  await expect(skip).toBeVisible({ timeout: 12000 });
-  await skip.click();
+  await expect.poll(() => page.evaluate(() => window.__storyP()), { timeout: 30000 }).toBe(1);
   await expect(page.locator("[data-end] #h-email")).toBeInViewport();
-  await expect(skip).toHaveText("Watch again");
+});
+
+test("story: a visitor who scrolls gets to the sign-up fast", async ({ page }) => {
+  await page.goto("/");
+  const t0 = Date.now();
+  for (let i = 0; i < 14; i++) { await page.mouse.wheel(0, 90); await page.waitForTimeout(120); }
+  await expect.poll(() => page.evaluate(() => window.__storyP()), { timeout: 15000 }).toBeGreaterThan(0.84);
+  expect(Date.now() - t0).toBeLessThan(15000);
 });
 
 test("copy rules: no em or en dashes in visible text", async ({ page }) => {

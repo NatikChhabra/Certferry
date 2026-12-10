@@ -23,6 +23,10 @@ page.on("response", async (r) => {
   if ((r.headers()["content-type"] || "").includes("javascript")) js += len;
 });
 await page.goto(url, { waitUntil: "networkidle" });
+// LCP is the load metric: a real browser stops it at the first scroll or tap, so read it before the scripted story and
+// scroll below (they are not user input, so later story frames would otherwise be counted as "load").
+await page.waitForTimeout(500);
+const lcpAtLoad = await page.evaluate(() => window.__m.lcp);
 // The autoplay story (the heavy part of the page): run it for 10 s and sample frame gaps.
 const story = await page.evaluate(async () => {
   if (typeof window.__storyStart === "function") window.__storyStart();
@@ -53,7 +57,7 @@ const worst = await page.evaluate(async () => {
   return worst;
 });
 const m = await page.evaluate(() => window.__m);
-const got = { lcpMs: Math.round(m.lcp), cls: +m.cls.toFixed(3), longTaskTotalMs: Math.round(m.long), worstFrameMs: Math.round(worst), storyP95Ms: Math.round(story.p95), storyWorstMs: Math.round(story.worst), transferKB: Math.round(bytes / 1024), jsKB: Math.round(js / 1024) };
+const got = { lcpMs: Math.round(lcpAtLoad), cls: +m.cls.toFixed(3), longTaskTotalMs: Math.round(m.long), worstFrameMs: Math.round(worst), storyP95Ms: Math.round(story.p95), storyWorstMs: Math.round(story.worst), transferKB: Math.round(bytes / 1024), jsKB: Math.round(js / 1024) };
 await browser.close();
 let bad = 0;
 for (const k of Object.keys(budget)) {

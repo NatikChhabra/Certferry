@@ -4,12 +4,37 @@ body{font-size:18px}
 .btn{border-radius:2px}
 /* the dipped button: mark white with the red oxide boot-top band at its foot; on hover the water rises */
 .btn-dip{position:relative;isolation:isolate;overflow:hidden;background:#f2efe8;color:#14181b;font-weight:700;border:0;border-radius:2px}
-.btn-dip::before{content:"";position:absolute;inset:0;z-index:-1;background:#a43d2a;transform:scaleY(.14);transform-origin:50% 100%;transition:transform .32s cubic-bezier(.22,1,.36,1)}
-.btn-dip:hover::before,.btn-dip:focus-visible::before{transform:scaleY(1)}
-.btn-dip:hover,.btn-dip:focus-visible{color:#fff}
+/* the boottop waterline: a hover raises the oxide band to mid-hull with a slight swell, and the label splits like the
+   wordmark, ink above the line and white below; a sent form repaints the band once */
+.btn-dip::before{content:"";position:absolute;inset:0;z-index:-1;background:#a43d2a;transform:scaleY(.14);transform-origin:50% 100%;transition:transform .38s cubic-bezier(.34,1.45,.64,1)}
+.btn.btn-dip,.btn.btn-dip:hover,.btn.btn-dip:focus-visible{background:#f2efe8 !important;color:#14181b} /* design-ignore: the waterline does the hover, the base kit hover must not tint the hull */
+.btn-dip .dip__dry{display:inline-block;clip-path:inset(0 0 0 0);transition:clip-path .38s cubic-bezier(.34,1.45,.64,1)}
+.btn-dip .dip__wet{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;clip-path:inset(86% 0 0 0);transition:clip-path .38s cubic-bezier(.34,1.45,.64,1);pointer-events:none}
+@media (hover:hover) and (pointer:fine){.btn-dip:hover::before{transform:scaleY(.5)}.btn-dip:hover .dip__wet{clip-path:inset(50% 0 0 0)}.btn-dip:hover .dip__dry{clip-path:inset(0 0 50% 0)}}
+.btn-dip:focus-visible::before{transform:scaleY(.5)}.btn-dip:focus-visible .dip__wet{clip-path:inset(50% 0 0 0)}.btn-dip:focus-visible .dip__dry{clip-path:inset(0 0 50% 0)}
+.btn-dip::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;z-index:-1;background:#d4664f;transform:translateX(-110%) skewX(-12deg);opacity:0;pointer-events:none}
+.btn-dip.is-paint::after{animation:dip-paint .42s cubic-bezier(.22,1,.36,1)}
+@keyframes dip-paint{0%{opacity:1;transform:translateX(-110%) skewX(-12deg)}80%{opacity:1}100%{opacity:0;transform:translateX(250%) skewX(-12deg)}}
+.form__status.is-sent::before{content:"";display:inline-block;width:18px;height:18px;margin:0 8px -3px 0;background:url(icon.svg) center/contain no-repeat;animation:dip-lock .38s cubic-bezier(.34,1.45,.64,1)}
+@keyframes dip-lock{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
+/* links: the underline is a waterline that ripples once on hover */
+a:not(.btn):not(.nav__logo){text-decoration-thickness:1px;text-underline-offset:4px}
+@media (hover:hover) and (pointer:fine){a:not(.btn):not(.nav__logo):hover{text-decoration-line:underline;text-decoration-style:wavy;text-decoration-color:#d4664f;animation:wl-ripple .38s cubic-bezier(.22,1,.36,1)}}
+@keyframes wl-ripple{0%{text-underline-offset:8px;text-decoration-color:transparent}100%{text-underline-offset:4px}}
+/* the name as the wordmark wherever it is the brand */
+.wm{display:inline-block;height:.74em;width:auto;vertical-align:-.04em;margin:0 .04em}
+.joinbar__say .wm{height:22px;vertical-align:-5px;margin-right:4px}
+/* each card's expiry rolls forward like a mechanical counter once the renewal is checked */
+.mach .exp{font-style:normal;font-size:14px;color:#9aa3a9;font-variant-numeric:tabular-nums}
+.odo{color:#c9d0d4;font-weight:600;white-space:nowrap}
+.odo__c{display:inline-block;height:1.25em;overflow:hidden;vertical-align:bottom;line-height:1.25em}
+.odo__s{display:flex;flex-direction:column;transition:transform .55s cubic-bezier(.22,1,.36,1) var(--d)}
+.odo__s>span{height:1.25em}
+.mach.done .odo__s{transform:translateY(calc(var(--n) * -1.25em))}
+.mach.done .odo{color:#5fbf93}
 .btn-line{background:transparent;color:#f2efe8;border:1px solid rgb(242 239 232 / .4);border-radius:2px}
 .btn-line:hover{border-color:#f2efe8}
-@media (prefers-reduced-motion:reduce){.btn-dip::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.btn-dip::before,.btn-dip .dip__wet,.btn-dip .dip__dry,.odo__s{transition:none}.btn-dip.is-paint::after,.form__status.is-sent::before,a:hover{animation:none !important}}
 
 /* the free check: the real output, sized to its text */
 .term{background:#0f1214;border:1px solid #2b3338;border-radius:8px;border-bottom:6px solid #a43d2a}
@@ -478,7 +503,7 @@ main > section.section{padding-top:clamp(104px,13svh,136px)}
 /* the scene is two screens of scroll, and says so */
 @media (prefers-reduced-motion:no-preference){main > section.hero.stage{height:230svh}}
 .stage__head .stage__cue{appearance:none;background:none;border:0;padding:8px 0;min-height:44px;cursor:pointer;font:inherit;display:inline-flex;align-items:center;gap:10px;margin-top:6px;font-size:16px;font-weight:600;color:#f0b323;transition:opacity .3s cubic-bezier(.22,1,.36,1)}
-.stage__cue:focus-visible,.stage__ctl:focus-visible{outline:2px solid #f0b323;outline-offset:3px}
+.stage__cue:focus-visible{outline:2px solid #f0b323;outline-offset:3px}
 .stage__cue.gone{opacity:0}
 @media (max-width:767px){.stage__head .stage__cue{font-size:14px;margin-top:2px}}
 @media (prefers-reduced-motion:reduce){.stage__cue{display:none !important}}
@@ -487,11 +512,14 @@ main > section.section{padding-top:clamp(104px,13svh,136px)}
 .stage .page-ok__rows li, .stage .page-ok__rows li:nth-child(n){display:grid}
 @media (max-width:767px){.stage .page-ok__rows li span:nth-child(2){display:inline}.stage .page-ok__rows li{grid-template-columns:1fr auto 84px;gap:8px}}
 
-.stage__ctl{position:absolute;z-index:6;right:clamp(16px,3vw,40px);top:clamp(72px,10vh,96px);min-height:44px;padding:0 16px;border:0;border-radius:4px;background:#23292d;color:#f2efe8;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .3s cubic-bezier(.22,1,.36,1)}
-.stage__ctl[hidden]{display:none}
-@media (hover:hover) and (pointer:fine){.stage__ctl:hover{background:#2e353a}}
-@media (max-width:1023px){.stage.is-run .stage__clock,.stage.is-run .stage__cap{padding-right:156px}}
-@media (max-width:767px){.stage__ctl{padding:0 14px}.stage.is-run .stage__clock,.stage.is-run .stage__cap{padding-right:84px}.stage.is-end .stage__ctl{display:none}}
-@media (prefers-reduced-motion:reduce){.stage__ctl{display:none !important}}
 .stage__start{position:absolute;top:48px;left:0;width:2px;height:2px;pointer-events:none}
 @media (prefers-reduced-motion:no-preference){.stage:not(.is-ready) .scene{visibility:hidden}}
+
+/* the end of the story: the wordmark on its own line, the water rising into it once */
+.stage__end .wm-hero{display:block;width:clamp(170px,22vw,284px);height:auto;margin:0 0 14px;clip-path:inset(0 0 100% 0)}
+.stage__end.on .wm-hero{animation:wm-rise .7s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes wm-rise{0%{clip-path:inset(100% 0 0 0);transform:translateY(10px)}100%{clip-path:inset(0 0 0 0);transform:none}}
+.stage__name{margin:10px 0 0;max-width:56ch;color:#9aa3a9;font-size:15px;line-height:1.5}
+.stage__what{margin:10px 0 0;max-width:52ch;font-size:18px;line-height:1.45;color:#c9d0d4}
+@media (max-width:767px){.stage__what{font-size:15px;margin-top:6px}.stage__name{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.stage__end .wm-hero{clip-path:none;animation:none}}
