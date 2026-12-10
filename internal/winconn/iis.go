@@ -27,7 +27,7 @@ function Get-Binding {
   @(Get-WebBinding -Name $in.site -Protocol https | Where-Object {
     $p = $_.bindingInformation.Split(':'); $p[-2] -eq [string]$in.port -and $p[-1] -eq [string]$in.host })
 }
-$b = Get-Binding
+$b = @(Get-Binding)
 if ($b.Count -eq 0) { throw "site '$($in.site)' has no https binding on port $($in.port) with host '$($in.host)'" }
 if ($b.Count -gt 1) { throw "more than one matching https binding; give the IP-specific one" }
 if ($in.mode -eq 'bind') {
@@ -36,7 +36,7 @@ if ($in.mode -eq 'bind') {
   foreach ($s in @('My', 'WebHosting')) { if (Find-MachineCert $in.thumbprint $s) { $store = $s; break } }
   if (-not $store) { throw "certificate $($in.thumbprint) is not in LocalMachine\My or WebHosting" }
   $b[0].AddSslCertificate($in.thumbprint, $store)
-  $b = Get-Binding
+  $b = @(Get-Binding)
 }
 # Read the cert from http.sys, which is what actually serves it; the
 # binding object's certificateHash is not always filled in.

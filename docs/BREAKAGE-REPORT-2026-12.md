@@ -1,4 +1,4 @@
-# One in four HTTPS sites chains to a CA key Chrome stops trusting on 15 Mar 2027
+# 25 to 30% of HTTPS sites chain to a CA key Chrome stops trusting on 15 Mar 2027
 
 Scan run 10 Dec 2026 from a cloud host with `certferry check`.
 
