@@ -2,7 +2,7 @@
 // Setup (once, signed in as the outreach Google account):
 // 1. Create a Sheet named "boottop waitlist". Extensions > Apps Script. Paste this file.
 // 2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
-// 3. Copy the /exec URL into ENDPOINT in site/app.js and into SELF_URL below.
+// 3. Copy the /exec URL into ENDPOINT in site/join.js. SELF_URL can stay empty: the script finds its own URL.
 // Rows: time, email, company, devices, page, status (pending/confirmed), token, confirmed_at.
 
 const SELF_URL = ""; // the /exec URL, used to build the confirm link
@@ -36,14 +36,14 @@ function doPost(e) {
     }
     const token = Utilities.getUuid();
     sh.appendRow([new Date(), email, clean_(p.company, 120), clean_(p.devices, 300), clean_(p.page, 60), "pending", token, ""]);
-    const link = SELF_URL + "?confirm=" + encodeURIComponent(token);
+    const link = (SELF_URL || ScriptApp.getService().getUrl()) + "?confirm=" + encodeURIComponent(token);
     MailApp.sendEmail({
       to: email,
       subject: "Confirm your boottop waitlist spot",
       name: "Natik Chhabra",
       body:
         "Hi,\n\nClick this to confirm you want the boottop release email:\n" + link +
-        "\n\nIf you didn't sign up, ignore this and nothing else will arrive.\n\nNatik\nhttps://github.com/NatikChhabra/Boottop",
+        "\n\nIf you didn't sign up, ignore this and nothing else will arrive.\n\nNatik\nhttps://github.com/NatikChhabra/boottop",
     });
   } finally {
     lock.releaseLock();
