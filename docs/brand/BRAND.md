@@ -42,13 +42,14 @@ Boot-topping is the band of paint at a ship's waterline. It is wet one day and d
 | Surface | Plate | `#1e2428` |
 | Raised surface | Topsides | `#2b3338` |
 | Brand, lower field | Red oxide | `#a43d2a` |
+| Lower field on dark grounds | Red oxide, lit | `#b8442f` |
 | Ink | Mark white | `#f2efe8` |
 | Muted text | Steel | `#8d969c` |
 | OK, verified | Deck green | `#5fbf93` |
 | Action needed | Draught yellow | `#f0b323` |
 | Breaks | Oxide light | `#e8694e` |
 
-Red oxide is the brand colour, never an error colour. Errors use Oxide light and always come with a word (BREAKS), never colour alone. Grounds are dark by default. The two text pairs are Mark white on Hull black and Hull black on Mark white.
+Red oxide is the brand colour, never an error colour. On dark grounds the mark's lower field uses Red oxide, lit (3.3:1 on Hull black; plain Red oxide is 2.8:1 and the bottoms of the letters fade at nav size). Errors use Oxide light and always come with a word (BREAKS), never colour alone. Grounds are dark by default. The two text pairs are Mark white on Hull black and Hull black on Mark white.
 
 ## Type
 
@@ -63,6 +64,8 @@ Plain, specific, a little dry. Real numbers with their source and date. No em or
 Tagline: "TLS certificate renewal for machines that can't do it themselves."
 
 ## Checks (10 Dec 2026)
+
+- Blind review by Gemini 4 and Opus 5.5 (Antigravity) of the first draft. Both named two technical issues, and both are fixed: the lower field faded on dark grounds (now Red oxide, lit), and the shackle read as a kettlebell handle (its legs are now thinner than the body edge).
 
 - Side by side with the header logos of Linear, Raycast, Warp, Tailscale, Teamble, iBanFirst, CertKit and Certify the Web, at nav size.
 - Stress sheet: 16 px to large, light and dark, one colour, greyscale, round avatar crop, app tile.

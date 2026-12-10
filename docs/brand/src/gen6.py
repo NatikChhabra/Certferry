@@ -4,6 +4,7 @@ from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 from shapely import affinity
 HULL, OX, WH, BG = "#2b3338", "#a43d2a", "#f2efe8", "#14181b"
+OXL = "#b8442f"  # red oxide lifted for dark grounds: 3.3:1 on hull black (plain oxide is 2.8:1)
 def arc(cx, cy, r, a0, a1, n=20):
     return [(cx + r*math.cos(math.radians(a0+(a1-a0)*i/n)), cy + r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
 def rr(x0, y0, x1, y1, tl=0, tr=0, br=0, bl=0):
@@ -58,6 +59,6 @@ def lock(cx=0):
     bw, top, bot = 150, 96, 214
     body = rr(cx-bw/2, top, cx+bw/2, bot, 8, 8, 58, 58)
     sh_o = rr(cx-50, 22, cx+50, top+20, 14, 14, 0, 0)
-    sh_i = rr(cx-50+26, 46, cx+50-26, top+20, 3, 3, 0, 0)
+    sh_i = rr(cx-50+19, 41, cx+50-19, top+20, 3, 3, 0, 0)
     shackle = sh_o.difference(sh_i).difference(box(cx-200, top, cx+200, top+30))
     return body, shackle, (top, bot)
