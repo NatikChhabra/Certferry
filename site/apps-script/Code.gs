@@ -7,9 +7,10 @@
 
 const SELF_URL = ""; // the /exec URL, used to build the confirm link
 const SHEET = "signups";
+const SHEET_ID = ""; // the Sheet id; needed when the script is not bound to the Sheet
 
 function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET);
   if (!sh) {
     sh = ss.insertSheet(SHEET);
