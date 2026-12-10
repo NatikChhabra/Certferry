@@ -66,4 +66,5 @@ Tagline: "TLS certificate renewal for machines that can't do it themselves."
 
 - Side by side with the header logos of Linear, Raycast, Warp, Tailscale, Teamble, iBanFirst, CertKit and Certify the Web, at nav size.
 - Stress sheet: 16 px to large, light and dark, one colour, greyscale, round avatar crop, app tile.
-- Name: free on npm, PyPI, crates.io, Homebrew, .dev and .io. 6 unrelated GitHub repos use the word. No software product or US trademark was found by web search. The formal TMview/USPTO search is pending.
+- Name: free on npm, PyPI, crates.io, Homebrew, .dev and .io. 6 unrelated GitHub repos use the word. No software product was found by web search.
+- Trademarks (10 Dec 2026): USPTO search for "boottop" found 0 live and 0 dead marks. TMview (EUIPO, WIPO and national offices) found 2 marks, both dead and both for clothing: BOOTTOPPER (Canada, expired 1988) and ISABOOTTOPPER (US, ended). Nothing in classes 9 or 42. The closest live US mark is BOOTOP PIN (class 7, hardware). This is a search, not legal clearance.
