@@ -14,13 +14,24 @@ if (film) {
   const foot = document.querySelector('#contact');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const wideQ = matchMedia('(min-width: 1024px) and (pointer: fine)');
-  // phones stop on the end card's logo, just before the film's own button appears, so the real form under it is the only button
-  const CTA = 45.97, FORM_AT = 47.2, PHONE_STOP = 46.75;
+  // phones play to the end: the film's own "Join the waitlist" button then works (it takes you to the email field under it)
+  const CTA = 25.79, FORM_AT = 27.4;
   // the moment each shot's text can be read when frozen (beats.json text_readable_from)
-  const READ = [0, 2.094, 6.895, 8.478, 9.857, 12.258, 15.117, 18.489, 19.868, 21.706, 26.252, 27.835, 29.061, 31.563, 34.321, 36.313, 37.079, 39.02, 40.348, 42.2, 44.1, 48.213];
+  const READ = [0, 2.094, 6.895, 9.188, 12.869, 14.556, 16.951, 18.943, 19.709, 21.65, 22.62, 23.93, 28.033];
+  const pillHit = film.querySelector('[data-pill]');
+  // the button's box on the 4:5 cut's last frame, as fractions of the picture (measured from the master, padded a little)
+  const PILL = { x: 0.328, y: 0.600, w: 0.493, h: 0.104 };
+  const placePill = () => {
+    if (!pillHit || mode !== 'inline') return;
+    const s = pillHit.style;
+    s.left = (video.offsetLeft + video.offsetWidth * PILL.x) + 'px';
+    s.top = (video.offsetTop + video.offsetHeight * PILL.y) + 'px';
+    s.width = (video.offsetWidth * PILL.w) + 'px';
+    s.height = (video.offsetHeight * PILL.h) + 'px';
+  };
   const DWELL = 1.1; // seconds of normal speed after each readable point
 
-  let mode = '', dur = 50, visible = false, started = false, sound = false, ctaOn = false, footOn = false, lastY = scrollY, upUntil = 0, seekAt = 0;
+  let mode = '', dur = 29.87, visible = false, started = false, sound = false, ctaOn = false, footOn = false, lastY = scrollY, upUntil = 0, seekAt = 0;
 
   const setMode = () => {
     const m = reduce.matches ? 'still' : wideQ.matches ? 'scrub' : 'inline';
@@ -57,6 +68,7 @@ if (film) {
     if (on === ctaOn) return;
     ctaOn = on;
     film.classList.toggle('is-cta', on);
+    if (on) placePill();
     join.inert = !on && mode === 'scrub';
     syncBar();
   };
@@ -101,7 +113,6 @@ if (film) {
     }
     // the web cut skips the one-second "Meet" title card: the pain cuts straight to the logo
     if (!sound && t > 4.62 && t < 5.55 && !video.seeking) video.currentTime = 5.6;
-    if (mode === 'inline' && !sound && t >= PHONE_STOP && !video.paused) { video.pause(); video.currentTime = PHONE_STOP; }
     setCta(t >= (mode === 'scrub' ? FORM_AT : CTA) || video.ended);
     paintActs(t);
     window.__filmT = t;
@@ -120,6 +131,11 @@ if (film) {
     soundBtn.querySelector('span').textContent = sound ? 'Mute' : 'Watch with sound';
     if (sound) { video.muted = false; video.playbackRate = 1; video.currentTime = 0; setCta(false); video.play().catch(() => {}); }
     else video.muted = true;
+  });
+  if (pillHit) pillHit.addEventListener('click', () => {
+    const input = join.querySelector('input[type=email]');
+    join.scrollIntoView({ block: 'center', behavior: reduce.matches ? 'instant' : 'smooth' });
+    input.focus({ preventScroll: true });
   });
   actBtns.forEach(b => b.addEventListener('click', (e) => {
     start();
@@ -157,7 +173,7 @@ if (film) {
   setMode();
   fit();
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(fit); if (bar) ro.observe(bar); ro.observe(stage); ro.observe(film.querySelector('.film__head')); }
-  addEventListener('resize', fit);
+  addEventListener('resize', () => { fit(); placePill(); });
   join.inert = mode === 'scrub';
   reduce.addEventListener('change', () => { setMode(); fit(); });
   wideQ.addEventListener('change', () => { setMode(); fit(); });
