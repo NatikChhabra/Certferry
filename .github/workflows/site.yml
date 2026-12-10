@@ -31,6 +31,9 @@ jobs:
         run: npm ci --no-audit --no-fund
       - working-directory: tests/site
         run: npx playwright install --with-deps chromium
+      - name: film byte ranges (Pages function)
+        working-directory: tests/site
+        run: node --test range.test.mjs
       - name: e2e and visual
         working-directory: tests/site
         run: npx playwright test --project=chromium ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
