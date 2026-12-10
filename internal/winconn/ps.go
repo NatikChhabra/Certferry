@@ -34,7 +34,8 @@ func (Local) Run(ctx context.Context, script string, input any) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive",
+	cmd := exec.CommandContext(ctx, "powershell.exe", // #nosec G204 -- fixed program and flags; the script is embedded and user data goes over stdin as JSON
+		"-NoProfile", "-NonInteractive",
 		"-ExecutionPolicy", "Bypass", "-EncodedCommand", encode(prelude+script))
 	hide(cmd)
 	cmd.Stdin = bytes.NewReader(asciiJSON(in))
@@ -85,7 +86,7 @@ func encode(s string) string {
 	u := utf16.Encode([]rune(s))
 	b := make([]byte, len(u)*2)
 	for i, r := range u {
-		b[2*i], b[2*i+1] = byte(r), byte(r>>8)
+		b[2*i], b[2*i+1] = byte(r), byte(r>>8) // #nosec G115 -- UTF-16 code unit split into two bytes on purpose
 	}
 	return base64.StdEncoding.EncodeToString(b)
 }
