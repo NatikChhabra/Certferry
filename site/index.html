@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>certferry: find the certs that break on 15 March 2027</title>
+<meta name="description" content="Chrome stops trusting P-256 CA keys and public certs cap at 100 days on 15 March 2027. certferry checks your hosts and pushes renewed certs to the machines nothing else reaches. Free and open source.">
+<meta name="theme-color" content="#0f0e0c">
+<link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="wordmark" href="./">certferry</a>
+  <nav aria-label="Main">
+    <a href="report.html">Report</a>
+    <a href="https://github.com/NatikChhabra/Certferry">GitHub</a>
+    <a class="nav-action" href="#join">Join the waitlist</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Certs change on <span class="date">15&nbsp;March&nbsp;2027</span></h1>
+      <p class="lede">Chrome stops trusting P-256 CA keys and public certs cap at 100 days, on the same day. certferry finds what breaks, then pushes the renewed cert to the boxes nothing else reaches.</p>
+      <form class="join" data-join>
+        <label for="email-top">Work email</label>
+        <div class="join-row">
+          <input id="email-top" name="email" type="email" autocomplete="email" required placeholder="you@company.com">
+          <button type="submit">Join the waitlist</button>
+        </div>
+        <p class="form-note" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+    <figure class="hero-out" data-ui role="img" aria-label="Real output of certferry check for reddit.com: a 180 day cert, flagged because renewals go to at least 4 a year from 15 March 2027 and the issuer looks hand renewed.">
+<pre><span class="o-host">$ certferry check reddit.com</span>
+
+<span class="o-host">reddit.com</span>
+  cert    *.reddit.com, RSA 2048, 180-day cert, 69 days left
+  chain   *.reddit.com -&gt; DigiCert Global G2 TLS RSA SHA256
+          2020 CA1 -&gt; DigiCert Global Root G2
+  trust   trusted
+  <span class="o-act">ACTION</span>  issued for 180 days; any public cert issued
+          from 2027-03-15 lasts at most 100 days, so
+          renewals go from 3 to at least 4 a year
+  <span class="o-act">ACTION</span>  the issuer does not look like an ACME CA, so
+          this host is probably renewed by hand and
+          needs automation</pre>
+      <figcaption>Real output, 10 Dec 2026.</figcaption>
+    </figure>
+  </section>
+
+  <section class="numbers" aria-labelledby="numbers-h">
+    <h2 id="numbers-h">What we found on 5,000 sites</h2>
+    <div class="num-grid">
+      <p><strong>25 to 30%</strong> chain through a CA key Chrome stops trusting, almost all of it Google Trust Services WE1.</p>
+      <p><strong>47%</strong> of the top 2,000 still use certs longer than 100 days, so each one renews more often from March.</p>
+      <p><strong>5</strong> certs today are still valid past the deadline. Every 90 day cert those CAs issue from mid December will be.</p>
+    </div>
+    <p class="more"><a href="report.html">Read the report, with method and limits</a></p>
+  </section>
+
+  <section class="deploy" aria-labelledby="deploy-h">
+    <div class="deploy-copy">
+      <h2 id="deploy-h">Checked live, or rolled back</h2>
+      <p>Each deploy reads what the box serves now, installs the new cert next to the old one, binds it, then connects and checks the handshake. If the box serves the wrong cert, it rebinds the old one and checks again. Private keys never leave your network.</p>
+    </div>
+    <figure class="steps" data-ui role="img" aria-label="Real deploy log from the Windows test run: read current binding, install certificate and key, bind service, verify live service, all OK.">
+<pre>RDP listener "RDP-Tcp"
+  <span class="o-ok">OK</span>    read current binding     33CBB163...
+  <span class="o-ok">OK</span>    install certificate and key
+  <span class="o-ok">OK</span>    bind service to new certificate
+  <span class="o-ok">OK</span>    verify live service serves it  71153284...
+deployed: true, rolled back: false</pre>
+      <figcaption>From the Windows Server test run on GitHub Actions.</figcaption>
+    </figure>
+  </section>
+
+  <section class="calc" aria-labelledby="calc-h">
+    <h2 id="calc-h">How often you will renew</h2>
+    <p>Pick how long your certs last today and how many machines you copy them to by hand.</p>
+    <form class="calc-form" data-calc>
+      <div class="field">
+        <label for="life">Cert lifetime today</label>
+        <select id="life" name="life">
+          <option value="365">1 year</option>
+          <option value="180">6 months</option>
+          <option value="90">90 days</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="boxes">Machines renewed by hand</label>
+        <input id="boxes" name="boxes" type="number" inputmode="numeric" min="1" max="10000" value="20">
+      </div>
+      <div class="field">
+        <label for="mins">Minutes per renewal</label>
+        <input id="mins" name="mins" type="number" inputmode="numeric" min="1" max="600" value="20">
+      </div>
+    </form>
+    <table class="calc-out">
+      <thead><tr><th scope="col">Year</th><th scope="col">Max lifetime</th><th scope="col">Renewals</th><th scope="col">Hours of hand work</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">2026</th><td>398 days</td><td data-r="2026">20</td><td data-h="2026">7</td></tr>
+        <tr><th scope="row">2027</th><td>100 days</td><td data-r="2027">80</td><td data-h="2027">27</td></tr>
+        <tr><th scope="row">2029</th><td>47 days</td><td data-r="2029">160</td><td data-h="2029">53</td></tr>
+      </tbody>
+    </table>
+    <p class="fine">Counts at least one renewal per lifetime, the way the 2027 and 2029 caps work. Your CA may renew earlier.</p>
+  </section>
+
+  <section class="cover" aria-labelledby="cover-h">
+    <h2 id="cover-h">What it covers</h2>
+    <div class="cover-cols">
+      <div>
+        <h3>Works today</h3>
+        <ul>
+          <li>Deadline check for any host, RDP on 3389, or exported PEM files</li>
+          <li>Deploy to IIS sites</li>
+          <li>Deploy to Remote Desktop listeners</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Being built</h3>
+        <ul>
+          <li>Java keystores (Tomcat and friends)</li>
+          <li>HAProxy and nginx over SSH</li>
+          <li>Proxmox VE</li>
+          <li>OPNsense</li>
+        </ul>
+      </div>
+    </div>
+    <p>Free and open source under the AGPL. Install with <code>go install github.com/natikchhabra/certferry/cmd/certferry@latest</code></p>
+  </section>
+
+  <section class="close" id="join" aria-labelledby="join-h">
+    <h2 id="join-h">Get the first release for your machines</h2>
+    <p>One email when the connectors you name are ready. Nothing else.</p>
+    <form class="join join-full" data-join>
+      <div class="field">
+        <label for="email">Work email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@company.com">
+      </div>
+      <div class="field">
+        <label for="company">Company <span class="opt">(optional)</span></label>
+        <input id="company" name="company" type="text" autocomplete="organization">
+      </div>
+      <div class="field">
+        <label for="devices">Which machines hurt most <span class="opt">(optional)</span></label>
+        <input id="devices" name="devices" type="text" placeholder="RD Gateway, FortiGate, Tomcat">
+      </div>
+      <button type="submit">Join the waitlist</button>
+      <p class="form-note" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="foot-name">certferry</p>
+  <p>Built by Natik Chhabra. Questions: <a href="mailto:natikchhabra22may@gmail.com">natikchhabra22may@gmail.com</a>. Read the <a href="report.html">December report</a>. Code on <a href="https://github.com/NatikChhabra/Certferry">GitHub</a>.</p>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>
