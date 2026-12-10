@@ -1,0 +1,80 @@
+name: site
+# The site gate. Cloudflare Pages deploys main to prod, and main only takes PRs where this is green,
+# so prod only ever gets files that passed these tests. The same tests run against the live URL after.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: "Rewrite the visual baselines and upload them as an artifact"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - working-directory: tests/site
+        run: npm ci --no-audit --no-fund
+      - working-directory: tests/site
+        run: npx playwright install --with-deps chromium
+      - name: e2e and visual
+        working-directory: tests/site
+        run: npx playwright test ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
+      - if: ${{ inputs.update_snapshots }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshots
+          path: tests/site/__snapshots__
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: tests/site/test-results
+          if-no-files-found: ignore
+
+  perf:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - working-directory: tests/site
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: perf budget under 6x CPU throttling
+        working-directory: tests/site
+        run: |
+          node serve.mjs &
+          sleep 1
+          node perf.mjs
+
+  # Required check. Fails if any site job failed or was skipped.
+  site-gate:
+    if: always()
+    needs: [e2e, perf]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}' | python3 -c '
+          import json,sys
+          bad=[k for k,v in json.load(sys.stdin).items() if v["result"]!="success"]
+          print("not green:",bad) if bad else print("all green")
+          sys.exit(1 if bad else 0)'

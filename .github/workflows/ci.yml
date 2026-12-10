@@ -4,6 +4,9 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     timeout-minutes: 15
@@ -135,3 +138,131 @@ jobs:
           go-version: '1.27.5'
       - run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
       - run: govulncheck ./...
+
+  # Static security scan of the Go code.
+  gosec:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - run: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
+      - name: gosec (the test CA helper makes throwaway keys on purpose, so it is excluded)
+        run: gosec -exclude-dir=internal/testca -quiet ./...
+
+  # Coverage floor per package: a drop below the floor fails the build, so tests cannot quietly rot.
+  coverage:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - name: floors
+        run: |
+          set -eu
+          check() { # package floor
+            out=$(go test -cover "$1" | tee /dev/stderr | sed -n 's/.*coverage: \([0-9.]*\)%.*/\1/p')
+            awk -v c="$out" -v f="$2" -v p="$1" 'BEGIN { if (c+0 < f+0) { print "FAIL " p " coverage " c " < floor " f; exit 1 } }'
+          }
+          check ./internal/check 85
+          check ./internal/deploy 80
+          check ./internal/rdp 90
+          check ./cmd/boottop 70
+          check ./internal/winconn 60
+
+  # The built binary on Linux against a real nginx in Docker: a good cert, an expired one, a dead port.
+  linux-integration:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - run: go build -o boottop ./cmd/boottop
+      - name: version and help work, bad input exits 64
+        run: |
+          ./boottop version
+          ./boottop --help >/dev/null
+          set +e; ./boottop nonsense >/dev/null 2>&1; rc=$?; set -e
+          test "$rc" = 64 || { echo "expected exit 64, got $rc"; exit 1; }
+      - name: nginx with a fresh test cert
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/n"
+          go run ./internal/testca -out "$RUNNER_TEMP/n" -name nginx.test
+          cat > "$RUNNER_TEMP/n/default.conf" <<'CONF'
+          server {
+            listen 8443 ssl;
+            ssl_certificate /c/fullchain.pem;
+            ssl_certificate_key /c/privkey.pem;
+            location / { return 200 "ok"; }
+          }
+          CONF
+          chmod 644 "$RUNNER_TEMP"/n/*
+          docker run -d --name ngx -p 8443:8443 -v "$RUNNER_TEMP/n:/c:ro" -v "$RUNNER_TEMP/n/default.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine
+          for i in $(seq 1 30); do (echo > /dev/tcp/127.0.0.1/8443) 2>/dev/null && break; sleep 1; done
+      - name: check a live nginx (exit 1 = needs action is expected for a test cert; it must read the cert)
+        run: |
+          set +e
+          ./boottop check 127.0.0.1:8443 | tee out.txt; rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" -le 1 || { echo "exit $rc"; exit 1; }
+          grep -q 'nginx.test' out.txt
+          grep -q '1 checked' out.txt
+          set +e; ./boottop check -json 127.0.0.1:8443 > out.json; set -e
+          python3 -c 'import json; json.load(open("out.json"))'
+      - name: check a PEM file
+        run: |
+          set +e; ./boottop check -pem "$RUNNER_TEMP/n/fullchain.pem" -name nginx.test | tee pem.txt; set -e
+          grep -q 'nginx.test' pem.txt
+      - name: a closed port is reported, not crashed (exit 1, not a panic)
+        run: |
+          set +e; ./boottop check 127.0.0.1:9 >/dev/null 2>err.txt; rc=$?; set -e
+          grep -qi panic err.txt && { cat err.txt; exit 1; }
+          test "$rc" = 1 || { echo "expected exit 1, got $rc"; exit 1; }
+      - if: always()
+        run: docker rm -f ngx || true
+
+  # Cross-compile every release target, so a platform break shows up before a tag does.
+  cross-build:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [linux/amd64, linux/arm64, windows/amd64, darwin/arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - run: |
+          GOOS=${{ matrix.target }} ; GOOS=${GOOS%/*}
+          GOARCH=${{ matrix.target }} ; GOARCH=${GOARCH#*/}
+          CGO_ENABLED=0 GOOS=$GOOS GOARCH=$GOARCH go build -trimpath -o /dev/null ./cmd/boottop
+
+  # The one check branch protection requires. It fails if any job above failed or was skipped.
+  gate:
+    if: always()
+    needs: [test, lint, fuzz, windows-integration, vuln, gosec, coverage, linux-integration, cross-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}' | python3 -c '
+          import json,sys
+          bad=[k for k,v in json.load(sys.stdin).items() if v["result"]!="success"]
+          print("not green:",bad) if bad else print("all green")
+          sys.exit(1 if bad else 0)'
