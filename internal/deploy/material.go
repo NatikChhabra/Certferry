@@ -8,7 +8,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/rsa"
-	"crypto/sha1" //nolint:gosec // Windows thumbprints are SHA-1 by definition
+	"crypto/sha1" // #nosec G505 -- Windows thumbprints are SHA-1 by definition //nolint:gosec
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/hex"
@@ -36,7 +36,7 @@ func (m *Material) Thumbprint() string { return Thumbprint(m.Leaf()) }
 
 // Thumbprint returns the upper case SHA-1 hex of a certificate.
 func Thumbprint(c *x509.Certificate) string {
-	s := sha1.Sum(c.Raw) //nolint:gosec
+	s := sha1.Sum(c.Raw) // #nosec G401 -- thumbprint, not a security use //nolint:gosec
 	return strings.ToUpper(hex.EncodeToString(s[:]))
 }
 
@@ -49,11 +49,11 @@ func Fingerprint(c *x509.Certificate) string {
 // LoadPEM reads a certificate chain file and a key file as written by
 // certbot, acme.sh, lego and most other ACME clients.
 func LoadPEM(certPath, keyPath string) (*Material, error) {
-	cb, err := os.ReadFile(certPath)
+	cb, err := os.ReadFile(certPath) // #nosec G304 -- the operator names their own cert file
 	if err != nil {
 		return nil, err
 	}
-	kb, err := os.ReadFile(keyPath)
+	kb, err := os.ReadFile(keyPath) // #nosec G304 -- the operator names their own key file
 	if err != nil {
 		return nil, err
 	}

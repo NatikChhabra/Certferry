@@ -276,7 +276,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 func readTargets(path string, stdin io.Reader) ([]string, error) {
 	r := stdin
 	if path != "-" {
-		f, err := os.Open(path)
+		f, err := os.Open(path) // #nosec G304 -- the operator names the hosts file
 		if err != nil {
 			return nil, err
 		}

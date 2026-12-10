@@ -144,7 +144,7 @@ func CheckHost(ctx context.Context, target string, o Options) Result {
 	}
 	// We verify ourselves below so we can still report on broken or private
 	// chains instead of failing the handshake.
-	conn := tls.Client(raw, &tls.Config{ServerName: sni, InsecureSkipVerify: true}) //nolint:gosec
+	conn := tls.Client(raw, &tls.Config{ServerName: sni, InsecureSkipVerify: true}) // #nosec G402 -- checker inspects broken chains; trust is verified separately below //nolint:gosec
 	if err := conn.HandshakeContext(ctx); err != nil {
 		r.Error = "TLS handshake: " + err.Error()
 		return r
@@ -156,7 +156,7 @@ func CheckHost(ctx context.Context, target string, o Options) Result {
 // CheckPEM reads a PEM file (leaf first, then any intermediates), for certs
 // exported from servers the checker cannot reach.
 func CheckPEM(path, dnsName string, o Options) Result {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- the operator names the file
 	if err != nil {
 		return Result{Target: path, Error: err.Error()}
 	}

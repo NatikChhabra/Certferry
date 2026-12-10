@@ -45,7 +45,7 @@ func Served(ctx context.Context, p Probe, dial Dialer) (*x509.Certificate, error
 		}
 	}
 	// Verification is not the point here: we compare the exact certificate.
-	tc := tls.Client(c, &tls.Config{ServerName: p.SNI, InsecureSkipVerify: true}) //nolint:gosec
+	tc := tls.Client(c, &tls.Config{ServerName: p.SNI, InsecureSkipVerify: true}) // #nosec G402 -- we compare the exact served certificate, not trust //nolint:gosec
 	if err := tc.HandshakeContext(ctx); err != nil {
 		return nil, fmt.Errorf("TLS handshake with %s: %w", p.Addr, err)
 	}
