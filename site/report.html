@@ -16,7 +16,9 @@
 <link rel="canonical" href="https://boottop.pages.dev/report">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#14181b">
+<meta name="color-scheme" content="dark">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <link rel="preload" href="fonts/geologica.ttf" as="font" type="font/ttf" crossorigin>
@@ -55,6 +57,7 @@
       <div class="nav__item"><a class="nav__link" href="./#monday">How it works</a></div>
       <div class="nav__item"><a class="nav__link" href="./#check">Free check</a></div>
       <div class="nav__item"><a class="nav__link" href="report" aria-current="page">Breakage report</a></div>
+      <div class="nav__item"><a class="nav__link" href="https://github.com/NatikChhabra/boottop" rel="noopener">GitHub</a></div>
     </nav>
     <div class="nav__actions"><a class="btn btn--primary btn-dip" href="#contact">Join the waitlist</a></div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
@@ -113,26 +116,26 @@
         </tbody>
       </table>
     </div>
-    <p>Let's Encrypt's ECDSA chain (YE1 and YE2 under Root YE and ISRG Root X2) uses P-384 and is not affected.</p>
+    <p>Let’s Encrypt’s ECDSA chain (YE1 and YE2 under Root YE and ISRG Root X2) uses P-384 and is not affected.</p>
 
     <h2>What it means</h2>
     <p>Almost none of these sites break today. A 90-day certificate issued on or after about 15 December 2026 from one of these CAs will still be valid on 15 March 2027, so from next week the count of certificates that break before they expire starts climbing every day, unless the CAs switch chains.</p>
-    <p>Most WE1 sites sit behind a managed platform, Cloudflare above all, that renews for them. Those should move on their own once Google or the platform changes the issuing chain. The risk is everything that doesn't renew itself: certificates pinned in apps, copied by hand to load balancers, firewalls, Remote Desktop gateways, Java keystores and appliances.</p>
+    <p>Most WE1 sites sit behind a managed platform, Cloudflare above all, that renews for them. Those should move on their own once Google or the platform changes the issuing chain. The risk is everything that doesn’t renew itself: certificates pinned in apps, copied by hand to load balancers, firewalls, Remote Desktop gateways, Java keystores and appliances.</p>
     <p>The lifetime cap is the bigger day-to-day cost. Nearly half the top 2,000 still use certificates longer than 100 days. Each of those goes from one or two renewals a year to at least four in 2027, and at least eight in 2029.</p>
 
     <h2>Method and limits</h2>
     <ul>
-      <li>Tool: <code>boottop check -json -workers 24 -timeout 8s</code>, from the <a href="https://github.com/NatikChhabra/boottop">boottop repo</a>. It reads the chain each server sends and the root the scanning host's trust store picks. A browser may build a different path.</li>
-      <li>Root domains only (no www or other subdomains), port 443. 1,012 of 5,000 didn't answer with TLS in time or refused the connection (many list entries are not websites), 147 answered with a certificate that didn't verify, and 2 were seen through the scan host's TLS inspection and dropped. Percentages count publicly trusted hosts only.</li>
+      <li>Tool: <code>boottop check -json -workers 24 -timeout 8s</code>, from the <a href="https://github.com/NatikChhabra/boottop">boottop repo</a>. It reads the chain each server sends and the root the scanning host’s trust store picks. A browser may build a different path.</li>
+      <li>Root domains only (no www or other subdomains), port 443. 1,012 of 5,000 didn’t answer with TLS in time or refused the connection (many list entries are not websites), 147 answered with a certificate that didn’t verify, and 2 were seen through the scan host’s TLS inspection and dropped. Percentages count publicly trusted hosts only.</li>
       <li>Random sample seed 20261210. Raw JSON is kept privately and per-site results are not published.</li>
       <li>The exact scope of the Chrome rule (roots, intermediates, cross-signs, enterprise roots) is still being clarified. We count any P-256 key in the chain.</li>
     </ul>
 
     <h2>Check your own</h2>
-    <p>The same checker is free and open source. It also reads Remote Desktop certificates on port 3389, and PEM files exported from machines it can't reach.</p>
+    <p>The same checker is free and open source. It also reads Remote Desktop certificates on port 3389, and PEM files exported from machines it can’t reach.</p>
     <pre class="doc__code"><code>go install github.com/natikchhabra/boottop/cmd/boottop@latest
 boottop check -f hosts.txt</code></pre>
-    <p class="doc__next">The agent renews and deploys certificates on the machines that can't do it themselves, checks each one live and rolls back if the check fails. <a href="./">See how it works</a>, or join the waitlist below.</p>
+    <p class="doc__next">The agent renews and deploys certificates on the machines that can’t do it themselves, checks each one live and rolls back if the check fails. <a href="./">See how it works</a>, or join the waitlist below.</p>
   </div>
 </article>
 </main>
@@ -142,9 +145,9 @@ boottop check -f hosts.txt</code></pre>
     <div class="closing__cta close--type">
       <div class="section-head">
         <h2 id="close-h">Join the waitlist</h2>
-        <p>You get the Windows build before it is public, and a say in which machine it supports next. One email when it is ready. No newsletter, and I don't share your address.</p>
+        <p>You get the Windows build before it is public, and a say in which machine it supports next. One email when it is ready. No newsletter, and I don’t share your address.</p>
       </div>
-      <form class="form waitlist waitlist--close" data-waitlist data-fix="none" action="#contact" method="post" data-endpoint="" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+      <form class="form waitlist waitlist--close" data-waitlist data-fix="none" action="#contact" method="post" data-endpoint="" data-sent="You’re on the list. Check your inbox for one confirm link." novalidate>
         <p class="waitlist__head">Waitlist: Windows build, early access</p>
         <div class="waitlist__row">
           <label class="sr-only" for="f-email">Work email</label>
@@ -161,7 +164,7 @@ boottop check -f hosts.txt</code></pre>
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="nav__logo" href="./" aria-label="boottop home"><img src="lockup.svg" alt="boottop" width="118" height="44"></a>
-          <p class="footer__lede">Open-source TLS certificate renewal for the machines that can't renew themselves. AGPL.</p>
+          <p class="footer__lede">Open-source TLS certificate renewal for the machines that can’t renew themselves. AGPL.</p>
         </div>
         <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="./#monday">How it works</a></li><li><a href="./#check">Free check</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Research</h3><ul><li><a href="report">Breakage report</a></li></ul></div>
@@ -175,7 +178,7 @@ boottop check -f hosts.txt</code></pre>
   <nav class="joinbar" data-joinbar aria-label="Join the waitlist">
     <div class="wrap joinbar__in">
       <p class="joinbar__say"><b>Waitlist:</b> the Windows build, before it is public. Certs drop to 100 days on 15 March 2027.</p>
-      <form class="form joinbar__form" data-waitlist data-fix="none" action="#contact" method="post" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+      <form class="form joinbar__form" data-waitlist data-fix="none" action="#contact" method="post" data-sent="You’re on the list. Check your inbox for one confirm link." novalidate>
         <label class="sr-only" for="j-email">Work email</label>
         <input id="j-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@company.com" aria-describedby="j-email-err">
         <p class="field__error" id="j-email-err" hidden>Enter your work email to join, like you@company.com.</p>
