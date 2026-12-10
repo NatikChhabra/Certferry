@@ -25,7 +25,7 @@ $b = @(Get-WebBinding -Name $in.site -Protocol https -Port $in.port -HostHeader 
 if ($b.Count -eq 0) { throw "site '$($in.site)' has no https binding on port $($in.port) with host '$($in.host)'" }
 if ($b.Count -gt 1) { throw "more than one matching https binding; give the IP-specific one" }
 if ($in.mode -eq 'bind') {
-  if (-not (Test-Path ("Cert:\LocalMachine\My\" + $in.thumbprint))) { throw "certificate $($in.thumbprint) is not in LocalMachine\My" }
+  if (-not (Find-MachineCert $in.thumbprint)) { throw "certificate $($in.thumbprint) is not in LocalMachine\My" }
   $b[0].AddSslCertificate($in.thumbprint, 'My')
   $b = @(Get-WebBinding -Name $in.site -Protocol https -Port $in.port -HostHeader $in.host)
 }

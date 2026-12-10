@@ -55,6 +55,14 @@ const prelude = `$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 trap { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }
 $in = [Console]::In.ReadToEnd() | ConvertFrom-Json
+# The Cert: drive is not always loaded under -EncodedCommand; use the store API.
+function Find-MachineCert([string]$thumb) {
+  $s = [Security.Cryptography.X509Certificates.X509Store]::new('My', 'LocalMachine')
+  $s.Open('ReadOnly')
+  try { $r = $s.Certificates.Find('FindByThumbprint', $thumb, $false) } finally { $s.Close() }
+  if ($r.Count -gt 0) { return $r[0] }
+  return $null
+}
 `
 
 func encode(s string) string {

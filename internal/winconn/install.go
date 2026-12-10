@@ -26,7 +26,8 @@ foreach ($b in @($in.chain)) {
   if ($b) { $ca.Add([Security.Cryptography.X509Certificates.X509Certificate2]::new([Convert]::FromBase64String($b))) }
 }
 $ca.Close()
-$stored = Get-Item ("Cert:\LocalMachine\My\" + $in.thumbprint)
+$stored = Find-MachineCert $in.thumbprint
+if (-not $stored) { throw "certificate $($in.thumbprint) missing from LocalMachine\My after import" }
 if (-not $stored.HasPrivateKey) { throw "certificate stored without its private key" }
 if ($in.grant) {
   $k = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($stored)

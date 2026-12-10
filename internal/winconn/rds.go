@@ -19,7 +19,7 @@ const rdsScript = `
 $ts = Get-CimInstance -Namespace root/cimv2/TerminalServices -ClassName Win32_TSGeneralSetting -Filter ("TerminalName='" + ($in.listener -replace "'", "''") + "'")
 if (-not $ts) { throw "RDP listener '$($in.listener)' not found" }
 if ($in.mode -eq 'bind') {
-  if (-not (Test-Path ("Cert:\LocalMachine\My\" + $in.thumbprint))) { throw "certificate $($in.thumbprint) is not in LocalMachine\My" }
+  if (-not (Find-MachineCert $in.thumbprint)) { throw "certificate $($in.thumbprint) is not in LocalMachine\My" }
   Set-CimInstance -InputObject $ts -Property @{ SSLCertificateSHA1Hash = $in.thumbprint }
   $ts = Get-CimInstance -Namespace root/cimv2/TerminalServices -ClassName Win32_TSGeneralSetting -Filter ("TerminalName='" + ($in.listener -replace "'", "''") + "'")
 }
