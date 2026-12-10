@@ -13,6 +13,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"net"
 	"os"
@@ -520,5 +521,27 @@ func TestErrorJSONHasNoZeroFields(t *testing.T) {
 		if strings.Contains(js.String(), bad) {
 			t.Fatalf("error result should not carry %s: %s", bad, js.String())
 		}
+	}
+}
+
+type failWriter struct{ after int }
+
+func (w *failWriter) Write(p []byte) (int, error) {
+	if w.after <= 0 {
+		return 0, errors.New("disk full")
+	}
+	w.after--
+	return len(p), nil
+}
+
+func TestWriteTextReturnsWriteError(t *testing.T) {
+	rs := []Result{{Target: "a.example", Error: "refused"}, {Target: "b.example", Error: "refused"}}
+	for _, after := range []int{0, 1, 3} {
+		if err := WriteText(&failWriter{after: after}, rs); err == nil || !strings.Contains(err.Error(), "disk full") {
+			t.Errorf("after %d writes: got %v", after, err)
+		}
+	}
+	if err := WriteText(&failWriter{after: 1000}, rs); err != nil {
+		t.Fatal(err)
 	}
 }

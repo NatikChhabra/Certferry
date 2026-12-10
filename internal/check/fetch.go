@@ -93,7 +93,12 @@ func ParseTarget(t string) (serverName, addr string, err error) {
 	if host == "" {
 		return "", "", fmt.Errorf("no host in %q", t)
 	}
-	return host, net.JoinHostPort(host, port), nil
+	addr = net.JoinHostPort(host, port)
+	// Found by fuzzing: input like "0]0" used to pass and fail later at dial with a confusing address error.
+	if _, _, err := net.SplitHostPort(addr); err != nil {
+		return "", "", fmt.Errorf("not a host name or address: %q", t)
+	}
+	return host, addr, nil
 }
 
 // CheckHost connects, reads the chain the server sends and analyses it.

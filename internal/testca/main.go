@@ -1,5 +1,9 @@
 // Command testca writes a throwaway CA-signed cert for CI tests:
 // fullchain.pem and privkey.pem in -out. Never use it for anything real.
+//
+// It has no tests on purpose: it is not part of the shipped binary (only the
+// windows-integration CI job runs it, with `go run`), and a failure shows up
+// there at once as a failed deploy or check against the cert it wrote.
 package main
 
 import (
