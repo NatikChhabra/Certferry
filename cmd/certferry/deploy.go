@@ -22,7 +22,7 @@ Run it on the Windows server itself, as an administrator. The old certificate
 stays in the store; if the live service does not serve the new one, the old
 binding is restored and checked.
 
-Exit code: 0 deployed, 1 failed and rolled back, 2 failed and NOT rolled back.
+Exit code: 0 deployed, 1 failed with the service as before, 2 failed and NOT rolled back.
 
 Flags:
 `
@@ -76,7 +76,7 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 	switch {
 	case r.Deployed:
 		return 0
-	case r.RolledBack:
+	case r.RolledBack, !r.Changed:
 		return 1
 	}
 	return 2
@@ -104,6 +104,8 @@ func printReport(w io.Writer, r deploy.Report) {
 		fmt.Fprintln(w, "  result  DEPLOYED, live service serves the new certificate")
 	case r.RolledBack:
 		fmt.Fprintln(w, "  result  FAILED, rolled back, previous certificate is served again")
+	case !r.Changed:
+		fmt.Fprintln(w, "  result  FAILED before any change, the service is as it was")
 	default:
 		fmt.Fprintln(w, "  result  FAILED, NOT rolled back: check this service now")
 	}

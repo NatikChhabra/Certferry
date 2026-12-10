@@ -37,7 +37,7 @@ func (Local) Run(ctx context.Context, script string, input any) (string, error) 
 	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive",
 		"-ExecutionPolicy", "Bypass", "-EncodedCommand", encode(prelude+script))
 	hide(cmd)
-	cmd.Stdin = bytes.NewReader(in)
+	cmd.Stdin = bytes.NewReader(asciiJSON(in))
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
@@ -56,14 +56,30 @@ $ProgressPreference = 'SilentlyContinue'
 trap { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }
 $in = [Console]::In.ReadToEnd() | ConvertFrom-Json
 # The Cert: drive is not always loaded under -EncodedCommand; use the store API.
-function Find-MachineCert([string]$thumb) {
-  $s = [Security.Cryptography.X509Certificates.X509Store]::new('My', 'LocalMachine')
+function Find-MachineCert([string]$thumb, [string]$store = 'My') {
+  $s = [Security.Cryptography.X509Certificates.X509Store]::new($store, 'LocalMachine')
   $s.Open('ReadOnly')
   try { $r = $s.Certificates.Find('FindByThumbprint', $thumb, $false) } finally { $s.Close() }
   if ($r.Count -gt 0) { return $r[0] }
   return $null
 }
 `
+
+// asciiJSON escapes non-ASCII as \uXXXX: PowerShell reads stdin in the OEM
+// code page, which would mangle UTF-8 site names.
+func asciiJSON(b []byte) []byte {
+	var out bytes.Buffer
+	for _, r := range string(b) {
+		if r < 0x80 {
+			out.WriteRune(r)
+			continue
+		}
+		for _, u := range utf16.Encode([]rune{r}) {
+			fmt.Fprintf(&out, "\\u%04x", u)
+		}
+	}
+	return out.Bytes()
+}
 
 func encode(s string) string {
 	u := utf16.Encode([]rune(s))

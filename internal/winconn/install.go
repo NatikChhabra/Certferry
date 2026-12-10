@@ -13,6 +13,8 @@ import (
 // key store), adds intermediates to LocalMachine\CA, and optionally lets a
 // service account read the private key. It never removes anything.
 const importScript = `
+$leaf = [Security.Cryptography.X509Certificates.X509Certificate2]::new([Convert]::FromBase64String($in.leaf))
+if ($leaf.Thumbprint -ne $in.thumbprint) { throw "leaf thumbprint $($leaf.Thumbprint) does not match $($in.thumbprint)" }
 $flags = [Security.Cryptography.X509Certificates.X509KeyStorageFlags]'MachineKeySet,PersistKeySet'
 $pfx = [Convert]::FromBase64String($in.pfx)
 $c = [Security.Cryptography.X509Certificates.X509Certificate2]::new($pfx, $in.password, $flags)
@@ -77,6 +79,7 @@ type importInput struct {
 	PFX        string   `json:"pfx"`
 	Password   string   `json:"password"`
 	Thumbprint string   `json:"thumbprint"`
+	Leaf       string   `json:"leaf"`
 	Chain      []string `json:"chain"`
 	Friendly   string   `json:"friendly,omitempty"`
 	Grant      string   `json:"grant,omitempty"` // SID allowed to read the key
@@ -94,6 +97,7 @@ func importCert(ctx context.Context, ps PowerShell, m *deploy.Material, grant st
 		PFX:        base64.StdEncoding.EncodeToString(pfx),
 		Password:   pw,
 		Thumbprint: m.Thumbprint(),
+		Leaf:       base64.StdEncoding.EncodeToString(m.Leaf().Raw),
 		Friendly:   "certferry " + m.Leaf().NotAfter.UTC().Format("2006-01-02"),
 		Grant:      grant,
 	}

@@ -276,7 +276,7 @@ func TestDeployAlreadyBound(t *testing.T) {
 	m := mkMaterial(t, "shop.example", true)
 	f := newFake(t, m, false)
 	r := Deploy(context.Background(), f, m, fast)
-	if !r.Deployed || f.installed != 0 || len(f.binds) != 0 {
+	if !r.Deployed || r.Changed || f.installed != 0 || len(f.binds) != 0 {
 		t.Fatalf("should only verify: %+v installs=%d binds=%v", r, f.installed, f.binds)
 	}
 }
@@ -308,5 +308,17 @@ func TestRDPRefusesTLS(t *testing.T) {
 	_, err := Served(context.Background(), Probe{Addr: ln.Addr().String(), Protocol: "rdp"}, nil)
 	if err == nil || !strings.Contains(err.Error(), "refused TLS") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestRollbackSurvivesCancel(t *testing.T) {
+	old, nw := mkMaterial(t, "shop.example", true), mkMaterial(t, "shop.example", true)
+	f := newFake(t, old, false)
+	f.ignore = nw.Thumbprint()
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+	r := Deploy(ctx, f, nw, Options{Attempts: 50, Wait: 50 * time.Millisecond})
+	if !r.RolledBack || f.bound != old.Thumbprint() {
+		t.Fatalf("rollback must run after the caller's context ends: %+v", r)
 	}
 }

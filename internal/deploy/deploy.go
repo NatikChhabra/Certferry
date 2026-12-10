@@ -45,6 +45,7 @@ type Report struct {
 	New        string `json:"new_thumbprint"`
 	Deployed   bool   `json:"deployed"`
 	RolledBack bool   `json:"rolled_back"`
+	Changed    bool   `json:"changed"` // a bind was attempted, so the service may differ from before
 	Steps      []Step `json:"steps"`
 	Error      string `json:"error,omitempty"`
 }
@@ -87,6 +88,7 @@ func Deploy(ctx context.Context, t Target, m *Material, o Options) Report {
 	if err := t.Install(ctx, m); !r.step("install certificate and key", err, "") {
 		return fail(err)
 	}
+	r.Changed = true
 	bindErr := t.Bind(ctx, r.New)
 	var verr error
 	if r.step("bind service to new certificate", bindErr, "") {
@@ -101,7 +103,13 @@ func Deploy(ctx context.Context, t Target, m *Material, o Options) Report {
 		cause = verr
 	}
 
-	// Roll back. With no previous binding there is nothing to restore.
+	// Roll back on a context of its own: a Ctrl-C or timeout that ended the
+	// verify must not also stop the rollback.
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+	defer cancel()
+	ctx = rctx
+
+	// With no previous binding there is nothing to restore.
 	if prev == "" {
 		r.step("roll back", errors.New("no previous certificate to restore"), "")
 		return fail(cause)

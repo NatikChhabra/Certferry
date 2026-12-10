@@ -16,12 +16,12 @@ type RDS struct {
 }
 
 const rdsScript = `
-$ts = Get-CimInstance -Namespace root/cimv2/TerminalServices -ClassName Win32_TSGeneralSetting -Filter ("TerminalName='" + ($in.listener -replace "'", "''") + "'")
+$ts = Get-CimInstance -Namespace root/cimv2/TerminalServices -ClassName Win32_TSGeneralSetting -Filter ("TerminalName='" + ($in.listener -replace '([\\''])', '\$1') + "'")
 if (-not $ts) { throw "RDP listener '$($in.listener)' not found" }
 if ($in.mode -eq 'bind') {
   if (-not (Find-MachineCert $in.thumbprint)) { throw "certificate $($in.thumbprint) is not in LocalMachine\My" }
   Set-CimInstance -InputObject $ts -Property @{ SSLCertificateSHA1Hash = $in.thumbprint }
-  $ts = Get-CimInstance -Namespace root/cimv2/TerminalServices -ClassName Win32_TSGeneralSetting -Filter ("TerminalName='" + ($in.listener -replace "'", "''") + "'")
+  $ts = Get-CimInstance -Namespace root/cimv2/TerminalServices -ClassName Win32_TSGeneralSetting -Filter ("TerminalName='" + ($in.listener -replace '([\\''])', '\$1') + "'")
 }
 @{ thumbprint = [string]$ts.SSLCertificateSHA1Hash } | ConvertTo-Json -Compress
 `

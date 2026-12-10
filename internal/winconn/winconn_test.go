@@ -182,3 +182,17 @@ func TestEncodeAndLines(t *testing.T) {
 func decodeB64(s string) ([]byte, error) { return base64StdDecode(s) }
 
 var base64StdDecode = base64.StdEncoding.DecodeString
+
+func TestASCIIJSON(t *testing.T) {
+	in, _ := json.Marshal(map[string]string{"site": "Café Ünïcode 日本"})
+	out := asciiJSON(in)
+	for _, b := range out {
+		if b >= 0x80 {
+			t.Fatalf("non-ASCII byte left: %s", out)
+		}
+	}
+	var back map[string]string
+	if err := json.Unmarshal(out, &back); err != nil || back["site"] != "Café Ünïcode 日本" {
+		t.Fatalf("roundtrip: %v %q", err, back["site"])
+	}
+}

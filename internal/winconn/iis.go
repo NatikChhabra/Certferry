@@ -21,13 +21,22 @@ type IIS struct {
 
 const iisScript = `
 Import-Module WebAdministration
-$b = @(Get-WebBinding -Name $in.site -Protocol https -Port $in.port -HostHeader $in.host)
+function Get-Binding {
+  # bindingInformation is "ip:port:host"; match port and host exactly, so an
+  # empty host means the IP binding only, never an SNI one.
+  @(Get-WebBinding -Name $in.site -Protocol https | Where-Object {
+    $p = $_.bindingInformation.Split(':'); $p[-2] -eq [string]$in.port -and $p[-1] -eq [string]$in.host })
+}
+$b = Get-Binding
 if ($b.Count -eq 0) { throw "site '$($in.site)' has no https binding on port $($in.port) with host '$($in.host)'" }
 if ($b.Count -gt 1) { throw "more than one matching https binding; give the IP-specific one" }
 if ($in.mode -eq 'bind') {
-  if (-not (Find-MachineCert $in.thumbprint)) { throw "certificate $($in.thumbprint) is not in LocalMachine\My" }
-  $b[0].AddSslCertificate($in.thumbprint, 'My')
-  $b = @(Get-WebBinding -Name $in.site -Protocol https -Port $in.port -HostHeader $in.host)
+  # A rollback target may live in WebHosting (IIS Centralized/SNI setups).
+  $store = $null
+  foreach ($s in @('My', 'WebHosting')) { if (Find-MachineCert $in.thumbprint $s) { $store = $s; break } }
+  if (-not $store) { throw "certificate $($in.thumbprint) is not in LocalMachine\My or WebHosting" }
+  $b[0].AddSslCertificate($in.thumbprint, $store)
+  $b = Get-Binding
 }
 @{ thumbprint = [string]$b[0].certificateHash } | ConvertTo-Json -Compress
 `
