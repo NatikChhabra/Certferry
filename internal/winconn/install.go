@@ -30,22 +30,43 @@ $stored = Find-MachineCert $in.thumbprint
 if (-not $stored) { throw "certificate $($in.thumbprint) missing from LocalMachine\My after import" }
 if (-not $stored.HasPrivateKey) { throw "certificate stored without its private key" }
 if ($in.grant) {
+  $sid = [Security.Principal.SecurityIdentifier]::new($in.grant)
   $k = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($stored)
   if (-not $k) { $k = [Security.Cryptography.X509Certificates.ECDsaCertificateExtensions]::GetECDsaPrivateKey($stored) }
-  if ($k -is [Security.Cryptography.RSACng] -or $k -is [Security.Cryptography.ECDsaCng]) {
-    $name = $k.Key.UniqueName
-    $dirs = @("$env:ProgramData\Microsoft\Crypto\Keys", "$env:ProgramData\Microsoft\Crypto\SystemKeys")
-  } else {
-    $name = $k.CspKeyContainerInfo.UniqueKeyContainerName
-    $dirs = @("$env:ProgramData\Microsoft\Crypto\RSA\MachineKeys")
+  $cspContainer = $null; $cspProvider = $null; $cspType = 24
+  if ($k -is [Security.Cryptography.RSACryptoServiceProvider]) {
+    $cspContainer = $k.CspKeyContainerInfo.KeyContainerName
+    $cspProvider = $k.CspKeyContainerInfo.ProviderName
+    $cspType = $k.CspKeyContainerInfo.ProviderType
+  } elseif ($k.Key.Provider.Provider -notmatch 'Key Storage Provider|Platform Crypto Provider') {
+    # A CAPI key seen through the CNG wrapper.
+    $cspContainer = $k.Key.KeyName
+    $cspProvider = $k.Key.Provider.Provider
   }
-  $path = $null
-  foreach ($d in $dirs) { $p = Join-Path $d $name; if (Test-Path -LiteralPath $p) { $path = $p; break } }
-  if (-not $path) { throw "private key file for $($in.thumbprint) not found" }
-  $sid = [Security.Principal.SecurityIdentifier]::new($in.grant)
-  $acl = Get-Acl -LiteralPath $path
-  $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid, 'Read', 'Allow'))
-  Set-Acl -LiteralPath $path -AclObject $acl
+  if ($cspContainer) {
+    # CAPI key: set the ACL through the provider, the documented way.
+    $p = [Security.Cryptography.CspParameters]::new($cspType, $cspProvider, $cspContainer)
+    $p.Flags = [Security.Cryptography.CspProviderFlags]'UseMachineKeyStore,UseExistingKey'
+    $rsa = [Security.Cryptography.RSACryptoServiceProvider]::new($p)
+    $sec = $rsa.CspKeyContainerInfo.CryptoKeySecurity
+    $sec.AddAccessRule([Security.AccessControl.CryptoKeyAccessRule]::new($sid, 'GenericRead', 'Allow'))
+    $p.KeyNumber = [int]$rsa.CspKeyContainerInfo.KeyNumber
+    $p.CryptoKeySecurity = $sec
+    $rsa2 = [Security.Cryptography.RSACryptoServiceProvider]::new($p)
+    $rsa2.PersistKeyInCsp = $true
+    $rsa.Dispose(); $rsa2.Dispose()
+  } else {
+    # CNG key: the key file lives in ProgramData\Microsoft\Crypto\Keys.
+    $name = $k.Key.UniqueName
+    $path = $null
+    foreach ($d in @("$env:ProgramData\Microsoft\Crypto\Keys", "$env:ProgramData\Microsoft\Crypto\SystemKeys")) {
+      $c = Join-Path $d $name; if (Test-Path -LiteralPath $c) { $path = $c; break }
+    }
+    if (-not $path) { throw "CNG key file $name for $($in.thumbprint) not found (provider $($k.Key.Provider.Provider))" }
+    $acl = Get-Acl -LiteralPath $path
+    $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid, 'Read', 'Allow'))
+    Set-Acl -LiteralPath $path -AclObject $acl
+  }
 }
 @{ thumbprint = $stored.Thumbprint } | ConvertTo-Json -Compress
 `
