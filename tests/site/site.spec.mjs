@@ -148,6 +148,24 @@ test("film: phones get the 4:5 cut inline with the form under it", async ({ brow
   await ctx.close();
 });
 
+test("film: on phones the film's own end-card button is real and takes you to the email field", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto("/");
+  await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(0.5);
+  await page.evaluate(() => { const v = document.querySelector("[data-video]"); v.currentTime = 29.3; v.play(); });
+  await expect(page.locator("[data-film]")).toHaveClass(/is-cta/, { timeout: 8000 });
+  const pill = page.locator("[data-pill]");
+  await expect(pill).toBeVisible();
+  // the hit area sits on the film's lower half, inside the picture
+  const [pb, vb] = [await pill.boundingBox(), await page.locator("[data-video]").boundingBox()];
+  expect(pb.y).toBeGreaterThan(vb.y + vb.height * 0.5);
+  expect(pb.y + pb.height).toBeLessThan(vb.y + vb.height);
+  await pill.tap();
+  await expect(page.locator("#h-email")).toBeFocused();
+  await ctx.close();
+});
+
 test("film: reduced motion does not autoplay and keeps the native controls", async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: "reduce" });
   const page = await ctx.newPage();

@@ -382,7 +382,7 @@ main > section.section{padding-top:clamp(104px,13svh,136px)}
 .film[data-mode=scrub] .film__frame,.film[data-mode=scrub] .film__bar{width:var(--fw,min(100%,1000px))}
 
 /* the real form sits exactly on the film's own end-card button */
-.film[data-mode=scrub] .film__join{position:absolute;left:31.2%;width:45.2%;top:67.2%;margin:0;display:block;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .35s ease-out,transform .35s ease-out,visibility 0s linear .35s}
+.film[data-mode=scrub] .film__join{position:absolute;left:31.6%;width:45.2%;top:67.1%;margin:0;display:block;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .35s ease-out,transform .35s ease-out,visibility 0s linear .35s}
 .film[data-mode=scrub].is-cta .film__join{opacity:1;visibility:visible;transform:none;transition:opacity .35s ease-out,transform .35s ease-out}
 .film__capsule{display:flex;align-items:center;gap:8px;padding:7px 7px 7px 22px;background:#15191c;border-radius:999px;min-height:62px} /* design-ignore: the capsule matches the film's own button shape */
 .film__capsule input[type=email]{flex:1 1 auto;min-width:0;min-height:48px;border:0;background:transparent;color:#f2efe8;font:inherit;font-size:clamp(15px,1.3vw,19px);outline-offset:4px}
@@ -447,3 +447,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .copy:hover{color:#f2efe8;border-color:#8d969c}
 .copy.is-done{color:#5fbf93;border-color:#5fbf93}
 .doc__code.has-copy .copy{position:absolute;top:10px;right:10px}
+
+/* phones: the film's own end-card button is real. film.js puts a clear hit area on its pixels; it takes you to the form */
+.film__pill{display:none}
+.film[data-mode=inline].is-cta .film__pill{display:block;position:absolute;margin:0;padding:0;border:0;border-radius:999px;background:transparent;color:transparent;font-size:1px;cursor:pointer}
+.film[data-mode=inline].is-cta .film__pill:focus-visible{outline:3px solid #f0b323;outline-offset:3px}

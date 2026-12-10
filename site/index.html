@@ -77,11 +77,12 @@
       </div>
       <div class="film__stage">
         <div class="film__frame" data-frame>
-          <video class="film__video" data-video muted playsinline controls preload="none" poster="film/poster-169.jpg" width="1600" height="900" aria-label="Film, 50 seconds: renewing certificates by hand, then boottop renewing, deploying, checking live and rolling back a failed deploy" data-src-wide="film/boottop-169.mp4" data-poster-rich-wide="film/poster-169.jpg" data-poster-rich-tall="film/poster-45.jpg">
+          <video class="film__video" data-video muted playsinline controls preload="none" poster="film/poster-169.jpg" width="1600" height="900" aria-label="Film, 30 seconds: renewing certificates by hand, then boottop renewing, deploying, checking live and rolling back a failed deploy" data-src-wide="film/boottop-169.mp4" data-poster-rich-wide="film/poster-169.jpg" data-poster-rich-tall="film/poster-45.jpg">
             <source src="film/boottop-169.webm" type="video/webm">
             <source src="film/boottop-169.mp4" type="video/mp4">
           </video>
           <button type="button" class="film__sound" data-sound hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6 6 0 0 1 0 9" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><span>Watch with sound</span></button>
+          <button type="button" class="film__pill" data-pill aria-label="Join the waitlist: go to the email field">Join the waitlist</button>
           <p class="film__scrub" aria-hidden="true">Scroll to move it along</p>
           <form class="form film__join waitlist" data-waitlist data-fix="none" action="#contact" method="post" data-sent="You’re on the list. Check your inbox for one confirm link." novalidate>
             <div class="film__capsule">
@@ -98,11 +99,11 @@
         <ol class="film__acts" data-acts aria-label="Jump to a part of the film" hidden>
           <li><button type="button" data-at="0">By hand</button></li>
           <li><button type="button" data-at="8.17">Add</button></li>
-          <li><button type="button" data-at="14.3">Renew</button></li>
-          <li><button type="button" data-at="25.03">Check</button></li>
-          <li><button type="button" data-at="30.13">Deploy</button></li>
-          <li><button type="button" data-at="40.35">Rollback</button></li>
-          <li><button type="button" data-at="45.97">Join</button></li>
+          <li><button type="button" data-at="10.72">Renew</button></li>
+          <li><button type="button" data-at="16.34">Deploy</button></li>
+          <li><button type="button" data-at="20.42">Check</button></li>
+          <li><button type="button" data-at="22.98">Rollback</button></li>
+          <li><button type="button" data-at="25.79">Join</button></li>
         </ol>
         </div>
         <p class="film__help" id="h-email-help">Waitlist for the Windows build, early access. One email when it ships. No spam.</p>
@@ -110,7 +111,7 @@
     </div>
     <div class="sr-only">
       <h2>What the film shows</h2>
-      <p>Still renewing certificates by hand? IIS bindings, the certificate store, lifetimes dropping to 47 days by 2029, and a help desk ticket when a site goes down. Meet boottop, an open-source agent that renews certificates before they run out. Add every server once: IIS, Exchange, Proxmox, firewalls. It renews each certificate before it expires, and the private key never leaves the machine. Then it checks it live: the certificate is installed, bound to the sites, and the live check confirms the new certificate is served. Renewed 30 days early. When a deploy goes wrong, it rolls back: in boottop’s own CI test the live check failed, the agent rolled back to the previous certificate and checked it was served again. Open source. The key never leaves your server.</p>
+      <p>Still renewing certificates by hand? IIS bindings, the certificate store, lifetimes dropping to 47 days by 2029, and a help desk ticket when a site goes down. Meet boottop, an open-source agent that renews certificates before they run out. Add every server once: IIS, Exchange, Proxmox, firewalls. It renews each certificate before it expires, and the private key never leaves the machine. Then it deploys it and checks it live: the certificate is installed, bound to the sites, and the live check confirms the new certificate is served. Renewed 30 days early. When a deploy goes wrong, it rolls back: in boottop’s own CI test the live check failed, the agent rolled back to the previous certificate and checked it was served again. Open source. The key never leaves your server.</p>
     </div>
   </section>
 
