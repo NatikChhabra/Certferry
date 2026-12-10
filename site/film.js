@@ -22,6 +22,7 @@ if (film) {
   // the button's box on the 4:5 cut's last frame, as fractions of the picture (measured from the master, padded a little)
   const PILL = { x: 0.328, y: 0.600, w: 0.493, h: 0.104 };
   const placePill = () => {
+    if (soundBtn && mode !== 'scrub') { soundBtn.style.left = (video.offsetLeft + video.offsetWidth - 44) + 'px'; soundBtn.style.top = (video.offsetTop + 10) + 'px'; }
     if (!pillHit || mode !== 'inline') return;
     const s = pillHit.style;
     s.left = (video.offsetLeft + video.offsetWidth * PILL.x) + 'px';
@@ -29,9 +30,18 @@ if (film) {
     s.width = (video.offsetWidth * PILL.w) + 'px';
     s.height = (video.offsetHeight * PILL.h) + 'px';
   };
+  const slot = film.querySelector('[data-slot]');
+  const help = film.querySelector('.film__help');
+  // one hero form: under the headline on the first screen and on phones, on the film's own button at the desktop end card
+  const placeJoin = () => {
+    const onFilm = mode === 'scrub' && begun;
+    const home = onFilm ? frame : slot;
+    if (home && join.parentElement !== home) { home.append(join); if (help) (onFilm ? film.querySelector('.film__pin') : slot).append(help); }
+    join.inert = onFilm && !ctaOn;
+  };
   const DWELL = 1.1; // seconds of normal speed after each readable point
 
-  let mode = '', dur = 29.87, visible = false, started = false, sound = false, ctaOn = false, footOn = false, lastY = scrollY, upUntil = 0, seekAt = 0;
+  let mode = '', dur = 29.87, visible = false, started = false, begun = false, y0 = scrollY, sound = false, ctaOn = false, footOn = false, lastY = scrollY, upUntil = 0, seekAt = 0;
 
   const setMode = () => {
     const m = reduce.matches ? 'still' : wideQ.matches ? 'scrub' : 'inline';
@@ -42,12 +52,17 @@ if (film) {
     if (m === 'still') video.preload = 'metadata';
     const src = tall ? 'film/boottop-45.' : 'film/boottop-169.';
     // the poster is a full frame of the hook, so a slow connection still shows what the film is about
-    video.poster = video.dataset[tall ? 'posterRichTall' : 'posterRichWide'];
+    // desktop opens on the film's own empty first frame under the headline; the rich frames stay for phones and no-JS
+    video.poster = m === 'scrub' && !begun ? video.dataset.posterIntro : video.dataset[tall ? 'posterRichTall' : 'posterRichWide'];
+    film.classList.toggle('is-intro', m === 'scrub' && !begun);
     video.width = tall ? 1080 : 1600; video.height = tall ? 1350 : 900;
     if (!video.querySelector('source').getAttribute('src').startsWith(src)) {
       video.innerHTML = `<source src="${src}webm" type="video/webm"><source src="${src}mp4" type="video/mp4">`;
       if (started) { video.load(); }
     }
+    placeJoin();
+    // desktop: the sound control floats on the pinned screen, not on the (possibly cropped) film; elsewhere it leads the frame
+    if (soundBtn) { if (m === 'scrub') film.querySelector('.film__pin').append(soundBtn); else frame.prepend(soundBtn); }
     video.controls = m === 'still';
     if (soundBtn) soundBtn.hidden = m === 'still';
     if (acts) acts.hidden = m !== 'scrub';
@@ -58,18 +73,28 @@ if (film) {
     started = true;
     video.preload = 'auto';
     video.load();
+    if (visible && (mode !== 'scrub' || begun)) video.play().catch(() => {});
+  };
+  // desktop: the headline holds the first screen; the film begins on the first scroll, a click, or after a short read
+  const begin = () => {
+    if (begun) return;
+    begun = true;
+    film.classList.remove('is-intro');
+    placeJoin();
+    syncBar();
+    start();
     if (visible) video.play().catch(() => {});
   };
 
   // the real form lands on the film's own "Join the waitlist" button at the end card
   let formOn = false;
-  const syncBar = () => { if (bar) bar.classList.toggle('off', (ctaOn && visible) || footOn || (mode !== 'scrub' && formOn)); };
+  const syncBar = () => { if (bar) bar.classList.toggle('off', (ctaOn && visible) || footOn || (formOn && !(mode === 'scrub' && begun)) || (mode === 'scrub' && visible)); };
   const setCta = (on) => {
     if (on === ctaOn) return;
     ctaOn = on;
     film.classList.toggle('is-cta', on);
     if (on) placePill();
-    join.inert = !on && mode === 'scrub';
+    join.inert = !on && mode === 'scrub' && begun;
     syncBar();
   };
 
@@ -77,6 +102,7 @@ if (film) {
   let actOn = -1;
   const paintActs = (t) => {
     if (!acts) return;
+    if (!actBtns.length) { acts.style.setProperty('--fill', Math.min(1, t / dur).toFixed(4)); return; }
     const i = actAt(t);
     if (i !== actOn) { actBtns.forEach((b, k) => { b.classList.toggle('is-on', k === i); b.classList.toggle('is-past', k < i); b.setAttribute('aria-current', k === i ? 'step' : 'false'); }); actOn = i; }
     const a = +actBtns[i].dataset.at, b = i + 1 < actBtns.length ? +actBtns[i + 1].dataset.at : dur;
@@ -91,7 +117,8 @@ if (film) {
     raf = 0;
     if (!visible) return;
     const t = video.currentTime || 0;
-    if (mode === 'scrub' && started && !sound) {
+    if (mode === 'scrub' && !begun && Math.abs(scrollY - y0) > 24) begin();
+    if (mode === 'scrub' && started && begun && !sound) {
       const y = scrollY, dy = y - lastY; lastY = y;
       const r = film.getBoundingClientRect();
       const span = Math.max(1, film.offsetHeight - innerHeight);
@@ -120,12 +147,12 @@ if (film) {
   };
   const run = () => { if (!raf) raf = requestAnimationFrame(tick); };
 
-  video.addEventListener('loadedmetadata', () => { if (isFinite(video.duration)) dur = video.duration; });
+  video.addEventListener('loadedmetadata', () => { if (isFinite(video.duration)) dur = video.duration; placePill(); });
   video.addEventListener('ended', () => { setCta(true); if (sound) { sound = false; video.muted = true; film.classList.remove('is-sound'); } });
   video.addEventListener('timeupdate', () => { if (!raf) { setCta(video.currentTime >= CTA || video.ended); paintActs(video.currentTime); } });
 
   if (soundBtn) soundBtn.addEventListener('click', () => {
-    start();
+    begin();
     sound = !sound;
     film.classList.toggle('is-sound', sound);
     soundBtn.querySelector('span').textContent = sound ? 'Mute' : 'Watch with sound';
@@ -138,7 +165,7 @@ if (film) {
     input.focus({ preventScroll: true });
   });
   actBtns.forEach(b => b.addEventListener('click', (e) => {
-    start();
+    begin();
     const at = +b.dataset.at;
     video.currentTime = at + 0.01;
     // keep scroll and film in step: put the page where this moment sits in the pinned scroll
@@ -150,7 +177,7 @@ if (film) {
 
   new IntersectionObserver(es => {
     visible = es[0].isIntersecting && es[0].intersectionRatio > 0.25;
-    if (visible) { if (started && !video.ended) video.play().catch(() => {}); run(); }
+    if (visible) { if (started && !video.ended && (mode !== 'scrub' || begun)) video.play().catch(() => {}); run(); }
     else if (!video.paused) video.pause();
     syncBar();
   }, { threshold: [0, 0.25, 0.5] }).observe(frame);
@@ -163,25 +190,28 @@ if (film) {
   const fit = () => {
     if (bar) film.style.setProperty('--bar-h', bar.offsetHeight + 'px');
     if (mode !== 'scrub') return;
-    const cs = getComputedStyle(stage);
-    const room = stage.clientHeight - parseFloat(cs.paddingBottom) - fbar.offsetHeight - 12;
-    const w = Math.max(320, Math.min(stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 1280, room * 16 / 9));
-    film.style.setProperty('--fw', Math.floor(w) + 'px');
+    // the film fills the room edge to edge: cover, but never crop more than ~12% past a full fit
+    const aw = stage.clientWidth, ah = stage.clientHeight;
+    const contain = Math.min(aw, ah * 16 / 9), cover = Math.max(aw, ah * 16 / 9);
+    film.style.setProperty('--fw', Math.floor(Math.max(320, Math.min(cover, contain * 1.04))) + 'px');
   };
   const fitBar = () => fit();
   fitBar();
   setMode();
   fit();
+  placePill();
+  if ('ResizeObserver' in window) new ResizeObserver(placePill).observe(video);
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(fit); if (bar) ro.observe(bar); ro.observe(stage); ro.observe(film.querySelector('.film__head')); }
   addEventListener('resize', () => { fit(); placePill(); });
-  join.inert = mode === 'scrub';
+  placeJoin();
   reduce.addEventListener('change', () => { setMode(); fit(); });
   wideQ.addEventListener('change', () => { setMode(); fit(); });
+  frame.addEventListener('click', (e) => { if (mode === 'scrub' && !begun && !e.target.closest('form,button')) begin(); });
   // the film loads after the page has: the poster is the first paint, the bytes come after
-  const go = () => setTimeout(start, 150);
+  const go = () => { setTimeout(start, 150); setTimeout(() => { if (visible && !join.contains(document.activeElement) && !join.querySelector('input[type=email]').value) begin(); }, 3600); };
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 
-  window.__filmStart = start;
+  window.__filmStart = () => { start(); begin(); };
   window.__filmT = 0;
   window.__filmDur = () => dur;
 }

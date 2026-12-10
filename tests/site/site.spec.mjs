@@ -77,6 +77,8 @@ test("waitlist: an empty submit shows one error under the field, nothing else, a
   for (const path of ["/", "/report.html"]) {
     await page.goto(path);
     for (const input of ["#j-email", "#f-email"]) {
+      // the bar stays away while the desktop film is on screen, so read past it first
+      if (input === "#j-email" && path === "/") await page.locator("#check").scrollIntoViewIfNeeded();
       const form = page.locator(`form:has(${input})`);
       await form.locator("button[type=submit]").click();
       await expect(form.locator(".field__error:visible")).toHaveCount(1);
@@ -91,6 +93,7 @@ for (const [path, input] of [["/", "#f-email"], ["/", "#j-email"], ["/report.htm
   test(`waitlist: ${path} ${input} posts a marked signup and shows the confirm line (mocked endpoint)`, async ({ page }) => {
     const hits = await mockEndpoint(page);
     await page.goto(path);
+    if (input === "#j-email" && path === "/") await page.locator("#check").scrollIntoViewIfNeeded();
     await page.fill(input, MARK);
     const form = page.locator(`form:has(${input})`);
     await form.locator("button[type=submit]").click();
@@ -100,9 +103,10 @@ for (const [path, input] of [["/", "#f-email"], ["/", "#j-email"], ["/report.htm
   });
 }
 
-test("film: plays on its own on desktop, the email bar is there from the first screen", async ({ page }) => {
+test("film: plays on its own on desktop, the email field is there from the first screen", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".joinbar")).toBeInViewport();
+  await expect(page.locator("#h-email")).toBeVisible();
+  await expect(page.locator("#h-email")).toBeInViewport();
   await expect(page.locator("[data-film]")).toHaveAttribute("data-mode", "scrub");
   await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(2);
   // the hero form waits for the end card, so keyboard users don't tab into an invisible form
@@ -125,7 +129,9 @@ test("film: the end card puts the real form on the film's own button, and it sig
   const hits = await mockEndpoint(page);
   await page.goto("/");
   await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(0.2);
-  await page.getByRole("button", { name: "Join", exact: true }).first().click();
+  // scroll begins the film; then jump near its end card
+  await page.mouse.wheel(0, 200);
+  await page.evaluate(() => { const v = document.querySelector("[data-video]"); v.currentTime = 26; v.play(); });
   await expect(page.locator("[data-film]")).toHaveClass(/is-cta/, { timeout: 8000 });
   await expect(page.locator("#h-email")).toBeVisible();
   // the bottom bar steps aside so there is one form on screen

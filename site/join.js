@@ -51,3 +51,13 @@ document.querySelectorAll('.check__install, .doc__code').forEach((box) => {
   box.classList.add('has-copy');
   box.append(b);
 });
+// the bar counts down to the 100-day cap (15 March 2027, UTC); after it, the line says what changed
+{
+  const el = document.querySelector('[data-countdown]');
+  if (el) {
+    const days = Math.ceil((Date.UTC(2027, 2, 15) - Date.now()) / 864e5);
+    if (days > 1) el.textContent = `${days} days to the 100-day certificate cap.`;
+    else if (days === 1) el.textContent = '1 day to the 100-day certificate cap.';
+    else el.textContent = 'New certificates now max out at 100 days.';
+  }
+}
