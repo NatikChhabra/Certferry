@@ -6,3 +6,4 @@
 *.pfx
 *.p12
 .env
+.design-check/

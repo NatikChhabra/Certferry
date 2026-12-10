@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>25 to 30% of HTTPS sites chain to a CA key Chrome stops trusting on 15 Mar 2027</title>
+<meta name="description" content="A scan of 5,000 sites for the 15 March 2027 Chrome P-256 CA distrust and the 100 day certificate cap, with method and limits.">
+<meta name="theme-color" content="#0f0e0c">
+<link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="wordmark" href="./">certferry</a>
+  <nav aria-label="Main">
+    <a href="report.html" aria-current="page">Report</a>
+    <a href="https://github.com/NatikChhabra/Certferry">GitHub</a>
+    <a class="nav-action" href="./#join">Join the waitlist</a>
+  </nav>
+</header>
+<main id="main" class="report">
+<h1>What breaks on 15 March 2027</h1>
+<p class="lede">25 to 30% of HTTPS sites we scanned chain to a CA key Chrome stops trusting on 15 Mar 2027.</p>
+<p>Scan run 10 Dec 2026 from a cloud host with <code>certferry check</code>.</p>
+<h2>What changes</h2>
+<p>On 3 Dec 2026 Google said Chrome will stop trusting certificate authority keys that use ECDSA P-256 from 15 Mar 2027 <!-- design-ignore: prose about a date, not a gradient -->, with a full-page warning for sites whose certificate chains to one (<a href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">Google</a>). Coverage says it applies to certificates issued before that date too (<a href="https://hwbusters.com/news/chrome-will-block-certificates-from-p-256-cas-on-march-15-and-googles-own-we1-is-caught-in-it/">Hardware Busters</a>). The same day, the CA/Browser Forum cap on public certificate lifetimes drops to 100 days, and to 47 days on 15 Mar 2029 (<a href="https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/">SC-081v3</a>).</p>
+<h2>What we measured</h2>
+<p>Two samples from the Tranco top 1M list (downloaded 10 Dec 2026):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Top 2,000</th>
+<th>Random 3,000 from rank 2,001 to 1M</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hosts answering with a publicly trusted cert on 443</td>
+<td>1,514</td>
+<td>2,325</td>
+</tr>
+<tr>
+<td>Chain has a P-256 CA key</td>
+<td>386 (25.5%)</td>
+<td>708 (30.5%)</td>
+</tr>
+<tr>
+<td>... of those, the current cert already expires after 15 Mar 2027</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Cert issued for more than 100 days (renewals go up in 2027)</td>
+<td>710 (46.9%)</td>
+<td>437 (18.8%)</td>
+</tr>
+<tr>
+<td>Expiring within 30 days at scan time</td>
+<td>79</td>
+<td>83</td>
+</tr>
+</tbody>
+</table>
+<p>P-256 CA keys found, by how often they appeared in the path:</p>
+<table>
+<thead>
+<tr>
+<th>CA</th>
+<th>Top 2,000</th>
+<th>Random 3,000</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Google Trust Services WE1</td>
+<td>338</td>
+<td>700</td>
+</tr>
+<tr>
+<td>Google Trust Services WE2</td>
+<td>35</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Amazon Root CA 3</td>
+<td>8</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Sectigo E36 (DV and OV)</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Cloudflare TLS Issuing ECC CA 3</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Amazon ECDSA 256 M01</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr>
+<td>ZeroSSL ECC DV SSL CA 2</td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Apple Public (EV) Server ECC CA 1 - G1</td>
+<td>2</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>Let's Encrypt's ECDSA chain (YE1, YE2 under Root YE and ISRG Root X2) uses P-384 and is not affected.</p>
+<h2>What it means</h2>
+<ul>
+<li>Almost none of these sites are broken today. A 90-day certificate issued on or after about 15 Dec 2026 from one of these CAs will still be valid on 15 Mar 2027, so from next week the "breaks before it expires" count starts climbing every day unless the CAs switch chains.</li>
+<li>Most WE1 sites sit behind a managed platform (Cloudflare is the big one) that renews for them. Those should move on their own once Google or the platform changes the issuing chain. The risk is everything that does not renew itself: certs pinned in apps, certs copied by hand to load balancers, firewalls, RDP gateways, Java keystores and appliances.</li>
+<li>The lifetime cap is the bigger day-to-day cost. Nearly half the top 2,000 still use certs longer than 100 days. Each of those goes from 1 or 2 renewals a year to at least 4 in 2027 and at least 8 in 2029.</li>
+</ul>
+<h2>Method and limits</h2>
+<ul>
+<li>Tool: <code>certferry check -json -workers 24 -timeout 8s</code> (this repo, main branch). It reads the chain each server sends and the root the scanning host's trust store picks; a browser may build a different path.</li>
+<li>Apex domains only, port 443. 1,012 of 5,000 did not answer with TLS in time or refused the connection (many list entries are not websites); 147 answered with a cert that did not verify; 2 were seen through the scan host's TLS inspection and dropped. Percentages use publicly trusted hosts only.</li>
+<li>Random sample seed 20261210. Raw JSON is kept privately; per-site results are not published.</li>
+<li>The Chrome rule's exact scope (roots vs intermediates vs cross-signs, enterprise roots) is still being clarified. We count any P-256 key in the path.</li>
+</ul>
+<h2>Check your own</h2>
+<pre><code>go install github.com/natikchhabra/certferry/cmd/certferry@latest
+certferry check -f hosts.txt
+</code></pre>
+<p>It also reads RDP certificates on 3389 and PEM files exported from machines it cannot reach.</p>
+<a class="back" href="./#join">Join the waitlist for the fixes</a>
+</main>
+</body>
+</html>
