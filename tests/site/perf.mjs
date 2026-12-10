@@ -3,7 +3,7 @@
 import { chromium } from "@playwright/test";
 
 const url = process.env.SITE_URL || "http://127.0.0.1:4173/";
-const budget = { lcpMs: 2500, cls: 0.1, longTaskTotalMs: 600, worstFrameMs: 100, transferKB: 1500, jsKB: 200 };
+const budget = { lcpMs: 2500, cls: 0.1, longTaskTotalMs: 600, worstFrameMs: 100, storyP95Ms: 50, storyWorstMs: 150, transferKB: 1500, jsKB: 200 };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -23,6 +23,19 @@ page.on("response", async (r) => {
   if ((r.headers()["content-type"] || "").includes("javascript")) js += len;
 });
 await page.goto(url, { waitUntil: "networkidle" });
+// The autoplay story (the heavy part of the page): run it for 10 s and sample frame gaps.
+const story = await page.evaluate(async () => {
+  if (typeof window.__storyStart === "function") window.__storyStart();
+  const gaps = [];
+  let last = performance.now();
+  const t0 = last;
+  await new Promise((done) => {
+    const f = (now) => { gaps.push(now - last); last = now; now - t0 < 10000 ? requestAnimationFrame(f) : done(); };
+    requestAnimationFrame(f);
+  });
+  gaps.sort((a, b) => a - b);
+  return { p95: gaps[Math.floor(gaps.length * 0.95)], worst: gaps[gaps.length - 1] };
+});
 // Scroll the whole page at a steady pace and record the worst frame gap.
 const worst = await page.evaluate(async () => {
   let worst = 0, last = performance.now();
@@ -40,7 +53,7 @@ const worst = await page.evaluate(async () => {
   return worst;
 });
 const m = await page.evaluate(() => window.__m);
-const got = { lcpMs: Math.round(m.lcp), cls: +m.cls.toFixed(3), longTaskTotalMs: Math.round(m.long), worstFrameMs: Math.round(worst), transferKB: Math.round(bytes / 1024), jsKB: Math.round(js / 1024) };
+const got = { lcpMs: Math.round(m.lcp), cls: +m.cls.toFixed(3), longTaskTotalMs: Math.round(m.long), worstFrameMs: Math.round(worst), storyP95Ms: Math.round(story.p95), storyWorstMs: Math.round(story.worst), transferKB: Math.round(bytes / 1024), jsKB: Math.round(js / 1024) };
 await browser.close();
 let bad = 0;
 for (const k of Object.keys(budget)) {
