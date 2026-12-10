@@ -3,7 +3,7 @@
 import { chromium } from "@playwright/test";
 
 const url = process.env.SITE_URL || "http://127.0.0.1:4173/";
-const budget = { lcpMs: 2500, cls: 0.1, longTaskTotalMs: 600, worstFrameMs: 100, storyP95Ms: 50, storyWorstMs: 150, transferKB: 1500, jsKB: 200 };
+const budget = { lcpMs: 2500, cls: 0.1, longTaskTotalMs: 600, worstFrameMs: 100, storyP95Ms: 50, storyWorstMs: 150, transferKB: 1500, jsKB: 200, mediaKB: 8000 };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -17,8 +17,22 @@ await page.addInitScript(() => {
   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__m.long += Math.max(0, e.duration - 50); }).observe({ type: "longtask", buffered: true });
 });
 let bytes = 0, js = 0;
+const spans = {};
+const mediaBytes = () => Object.values(spans).reduce((sum, list) => {
+  list.sort((x, y) => x[0] - y[0]);
+  let total = 0, end = -1;
+  for (const [a, b] of list) { if (b > end) { total += b - Math.max(a, end + 1) + 1; end = b; } }
+  return sum + total;
+}, 0);
 page.on("response", async (r) => {
   const len = Number((await r.headers())["content-length"] || 0) || (await r.body().catch(() => Buffer.alloc(0))).length;
+  if ((r.headers()["content-type"] || "").startsWith("video/")) {
+    // count each byte of a film once: seeking re-requests ranges the browser already has
+    const m = /bytes (\d+)-(\d+)/.exec(r.headers()["content-range"] || "");
+    const [a, b] = m ? [+m[1], +m[2]] : [0, len - 1];
+    (spans[r.url()] ||= []).push([a, b]);
+    return;
+  }
   bytes += len;
   if ((r.headers()["content-type"] || "").includes("javascript")) js += len;
 });
@@ -29,7 +43,7 @@ await page.waitForTimeout(500);
 const lcpAtLoad = await page.evaluate(() => window.__m.lcp);
 // The autoplay story (the heavy part of the page): run it for 10 s and sample frame gaps.
 const story = await page.evaluate(async () => {
-  if (typeof window.__storyStart === "function") window.__storyStart();
+  if (typeof window.__filmStart === "function") window.__filmStart();
   const gaps = [];
   let last = performance.now();
   const t0 = last;
@@ -57,7 +71,7 @@ const worst = await page.evaluate(async () => {
   return worst;
 });
 const m = await page.evaluate(() => window.__m);
-const got = { lcpMs: Math.round(lcpAtLoad), cls: +m.cls.toFixed(3), longTaskTotalMs: Math.round(m.long), worstFrameMs: Math.round(worst), storyP95Ms: Math.round(story.p95), storyWorstMs: Math.round(story.worst), transferKB: Math.round(bytes / 1024), jsKB: Math.round(js / 1024) };
+const got = { lcpMs: Math.round(lcpAtLoad), cls: +m.cls.toFixed(3), longTaskTotalMs: Math.round(m.long), worstFrameMs: Math.round(worst), storyP95Ms: Math.round(story.p95), storyWorstMs: Math.round(story.worst), transferKB: Math.round(bytes / 1024), jsKB: Math.round(js / 1024), mediaKB: Math.round(mediaBytes() / 1024) };
 await browser.close();
 let bad = 0;
 if (!(lcpAtLoad > 0)) { bad++; console.log("FAIL lcpMs: no paint observed at load (0 means the page drew nothing measurable)"); }

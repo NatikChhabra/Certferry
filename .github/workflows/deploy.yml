@@ -51,4 +51,4 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
-          npx playwright test -g "loads clean|every internal link|waitlist: bad email"
+          npx playwright test --project=chromium -g "loads clean|every internal link|waitlist: bad email"

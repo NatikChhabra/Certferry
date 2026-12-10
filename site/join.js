@@ -34,3 +34,20 @@ document.addEventListener('submit', async (e) => {
     if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
   }
 });
+
+// copy buttons on the install and check commands: one click, a plain "Copied" for a moment
+document.querySelectorAll('.check__install, .doc__code').forEach((box) => {
+  const code = box.querySelector('code') || box;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'copy';
+  b.textContent = 'Copy';
+  b.setAttribute('aria-label', 'Copy the command');
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(code.textContent.trim()); } catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); s.removeAllRanges(); }
+    b.textContent = 'Copied'; b.classList.add('is-done'); ping('check_copy');
+    clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('is-done'); }, 1600);
+  });
+  box.classList.add('has-copy');
+  box.append(b);
+});

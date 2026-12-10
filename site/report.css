@@ -32,3 +32,14 @@
   .doc td{border:0;text-align:left;padding:0 14px 12px}
   .doc td::before{content:attr(data-l);display:block;color:var(--p-muted);font-size:12px;margin-bottom:2px}
 }
+
+/* print: the report on paper, black on white, links spelled out */
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff !important;color:#000 !important}
+  .nav,.joinbar,.closing__cta,.closing__links,.copy,.skip-link{display:none !important}
+  .doc *{color:#000 !important;background:transparent !important;box-shadow:none !important}
+  .doc a[href^="http"]::after{content:" (" attr(href) ")";font-size:.85em;word-break:break-all}
+  .doc table{border-collapse:collapse}.doc th,.doc td{border-bottom:1px solid #999 !important}
+  h1,h2,h3{break-after:avoid}table,pre,figure{break-inside:avoid}
+}

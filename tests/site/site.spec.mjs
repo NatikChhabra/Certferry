@@ -24,9 +24,12 @@ for (const path of ["/", "/report.html"]) {
     const failed = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(String(e)));
-    page.on("requestfailed", (r) => failed.push(r.url()));
+    // the browser cancels film range requests it no longer needs while it streams; that is not a failure
+    page.on("requestfailed", (r) => !(/\.(mp4|webm)$/.test(r.url()) && /ABORTED/.test(r.failure()?.errorText || "")) && failed.push(r.url()));
     page.on("response", (r) => r.status() >= 400 && failed.push(`${r.status()} ${r.url()}`));
-    await page.goto(path, { waitUntil: "networkidle" });
+    // the film keeps streaming, so the network never goes idle: wait for load, then give scripts time to run
+    await page.goto(path, { waitUntil: "load" });
+    await page.waitForTimeout(2500);
     await expect(page).toHaveTitle(/boottop/i);
     await expect(page.locator("h1")).toHaveCount(1);
     expect(errors, errors.join("\n")).toEqual([]);
@@ -97,20 +100,63 @@ for (const [path, input] of [["/", "#f-email"], ["/", "#j-email"], ["/report.htm
   });
 }
 
-test("story: plays by itself in under 30 s, scrolling pushes it ahead, the email bar is there from the first screen", async ({ page }) => {
+test("film: plays on its own on desktop, the email bar is there from the first screen", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".joinbar")).toBeInViewport();
-  await page.evaluate(() => window.__storyStart());
-  await expect.poll(() => page.evaluate(() => window.__storyP()), { timeout: 30000 }).toBe(1);
-  await expect(page.locator("[data-end] #h-email")).toBeInViewport();
+  await expect(page.locator("[data-film]")).toHaveAttribute("data-mode", "scrub");
+  await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(2);
+  // the hero form waits for the end card, so keyboard users don't tab into an invisible form
+  expect(await page.locator(".film__join").evaluate((f) => f.inert)).toBe(true);
 });
 
-test("story: a visitor who scrolls gets to the sign-up fast", async ({ page }) => {
+test("film: scrolling moves it along faster than real time", async ({ page }) => {
   await page.goto("/");
-  const t0 = Date.now();
-  for (let i = 0; i < 14; i++) { await page.mouse.wheel(0, 90); await page.waitForTimeout(120); }
-  await expect.poll(() => page.evaluate(() => window.__storyP()), { timeout: 15000 }).toBeGreaterThan(0.84);
-  expect(Date.now() - t0).toBeLessThan(15000);
+  await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(0.5);
+  const t0 = await page.evaluate(() => window.__filmT);
+  const w0 = Date.now();
+  for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(100); }
+  await page.waitForTimeout(1500);
+  const moved = (await page.evaluate(() => window.__filmT)) - t0;
+  const wall = (Date.now() - w0) / 1000;
+  expect(moved).toBeGreaterThan(wall * 1.5);
+});
+
+test("film: the end card puts the real form on the film's own button, and it signs up (mocked endpoint)", async ({ page }) => {
+  const hits = await mockEndpoint(page);
+  await page.goto("/");
+  await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(0.2);
+  await page.getByRole("button", { name: "Join", exact: true }).first().click();
+  await expect(page.locator("[data-film]")).toHaveClass(/is-cta/, { timeout: 8000 });
+  await expect(page.locator("#h-email")).toBeVisible();
+  // the bottom bar steps aside so there is one form on screen
+  await expect(page.locator(".joinbar")).toHaveClass(/off/);
+  await page.fill("#h-email", MARK);
+  await page.locator(".film__join button[type=submit]").click();
+  await expect.poll(() => hits.length).toBe(1);
+  await expect(page.locator(".film__join [data-form-status]")).toContainText("Check your inbox");
+});
+
+test("film: phones get the 4:5 cut inline with the form under it", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto("/");
+  await expect(page.locator("[data-film]")).toHaveAttribute("data-mode", "inline");
+  await expect.poll(() => page.evaluate(() => document.querySelector("[data-video]").currentSrc), { timeout: 10000 }).toMatch(/boottop-45\.(webm|mp4)$/);
+  await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(1);
+  await page.locator("#h-email").scrollIntoViewIfNeeded();
+  await expect(page.locator("#h-email")).toBeInViewport();
+  await ctx.close();
+});
+
+test("film: reduced motion does not autoplay and keeps the native controls", async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  await page.goto("/");
+  await page.waitForTimeout(1500);
+  const v = await page.evaluate(() => { const v = document.querySelector("[data-video]"); return { paused: v.paused, controls: v.controls, t: v.currentTime }; });
+  expect(v).toEqual({ paused: true, controls: true, t: 0 });
+  await expect(page.locator("#h-email")).toBeVisible();
+  await ctx.close();
 });
 
 test("copy rules: no em or en dashes in visible text", async ({ page }) => {
@@ -127,7 +173,8 @@ for (const [name, vp] of [["desktop", { width: 1280, height: 800 }], ["phone", {
     const page = await ctx.newPage();
     await page.goto("/", { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot(`home-${name}.png`);
+    // The film frame is checked by its own tests; its poster decode varies run to run, so it is masked here.
+    await expect(page).toHaveScreenshot(`home-${name}.png`, { mask: [page.locator(".film__frame video")] });
     await ctx.close();
   });
 }

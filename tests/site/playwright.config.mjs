@@ -11,7 +11,13 @@ export default defineConfig({
   reporter: [["list"]],
   snapshotPathTemplate: "{testDir}/__snapshots__/{testFileName}/{arg}{ext}",
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: "disabled" } },
-  use: { baseURL: url, trace: "off", launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined } },
+  use: { baseURL: url, trace: "off" },
+  // chromium runs everything (visual baselines are chromium's); firefox and webkit run the behaviour tests
+  projects: [
+    { name: "chromium", use: { browserName: "chromium", launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined } } },
+    { name: "firefox", use: { browserName: "firefox" }, grepInvert: /visual:/ },
+    { name: "webkit", use: { browserName: "webkit" }, grepInvert: /visual:/ },
+  ],
   webServer: process.env.SITE_URL
     ? undefined
     : { command: "node serve.mjs", url, reuseExistingServer: !process.env.CI, timeout: 15000 },
