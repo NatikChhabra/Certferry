@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/natikchhabra/certferry/internal/check"
+	"github.com/natikchhabra/certferry/internal/winconn"
 )
 
 const usage = `certferry check: which of your certificates break at the 2027 and 2029 changes
@@ -35,11 +36,16 @@ Flags:
 `
 
 func main() {
-	if len(os.Args) < 2 || os.Args[1] != "check" {
-		fmt.Fprint(os.Stderr, usage)
-		os.Exit(64)
+	if len(os.Args) >= 2 {
+		switch os.Args[1] {
+		case "check":
+			os.Exit(run(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
+		case "deploy":
+			os.Exit(runDeploy(os.Args[2:], os.Stdout, os.Stderr, winconn.Local{}))
+		}
 	}
-	os.Exit(run(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
+	fmt.Fprint(os.Stderr, usage+"\n"+deployUsage)
+	os.Exit(64)
 }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
