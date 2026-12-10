@@ -6,6 +6,6 @@
     "perf": "node perf.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.56.1"
+    "@playwright/test": "1.65.2"
   }
 }
