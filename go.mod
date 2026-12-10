@@ -1,4 +1,4 @@
-module github.com/natikchhabra/certferry
+module github.com/natikchhabra/boottop
 
 go 1.24
 

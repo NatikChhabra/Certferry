@@ -1,10 +1,10 @@
-# certferry technical design (draft, 10 Dec 2026)
+# boottop technical design (draft, 10 Dec 2026)
 
 Status: draft. Only the deadline checker exists in code today.
 
 ## 1. What it is
 
-certferry renews TLS certificates and puts them on the machines that cannot do it themselves: Windows servers (IIS, RDS, Exchange), Java apps, HAProxy and nginx boxes, Proxmox hosts and OPNsense firewalls. It is built for MSPs and small IT teams who look after many client networks.
+boottop renews TLS certificates and puts them on the machines that cannot do it themselves: Windows servers (IIS, RDS, Exchange), Java apps, HAProxy and nginx boxes, Proxmox hosts and OPNsense firewalls. It is built for MSPs and small IT teams who look after many client networks.
 
 Why now: public certs are capped at 100 days from 15 Mar 2027 and 47 days from 15 Mar 2029, and Chrome stops trusting chains with an ECDSA P-256 CA key on 15 Mar 2027. Anything renewed by hand once a year becomes 4 then 8+ jobs a year per host. Sources: [DEADLINES.md](DEADLINES.md).
 
@@ -22,9 +22,9 @@ Everything else follows from this.
 ## 3. Architecture
 
 ```
- client network                                     certferry control plane
+ client network                                     boottop control plane
  +--------------------------------------+          (hosted or self-hosted)
- | certferry agent (Go, one binary)     |  HTTPS   +----------------------+
+ | boottop agent (Go, one binary)     |  HTTPS   +----------------------+
  |  - ACME client (keys made here)      | -------> | job queue, inventory |
  |  - local secret store (DPAPI/ 0600)  |  mTLS    | tenants, alerts, UI  |
  |  - connectors: IIS RDS Exch Java ... | <------- | no keys, no secrets  |
@@ -76,7 +76,7 @@ Later: Postfix and Dovecot, TrueNAS, MikroTik, FortiGate, Synology, VoIP SBCs, K
 
 ## 6. The free deadline checker (built)
 
-`certferry check host ...` connects, reads the chain the server sends, verifies it against the OS trust store, and reports:
+`boottop check host ...` connects, reads the chain the server sends, verifies it against the OS trust store, and reports:
 
 - P256_CA: a CA key in the path to the root is ECDSA P-256. BREAKS if the cert expires after 15 Mar 2027 or the date has passed; ACTION if the cert expires first (the renewal is what breaks). Paths are built even for expired or wrong-name certs so the real root is still checked. If one path is clean and another is not, it says ACTION and to serve only the clean chain.
 - LIFETIME_100 / LIFETIME_47: how many renewals a year the host will need, and a hand-renewal flag when a long cert comes from a CA that is not ACME-first.

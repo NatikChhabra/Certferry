@@ -12,17 +12,17 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
-  <a class="wordmark" href="./">certferry</a>
+  <a class="wordmark" href="./">boottop</a>
   <nav aria-label="Main">
     <a href="report.html" aria-current="page">Report</a>
-    <a href="https://github.com/NatikChhabra/Certferry">GitHub</a>
+    <a href="https://github.com/NatikChhabra/Boottop">GitHub</a>
     <a class="nav-action" href="./#join">Join the waitlist</a>
   </nav>
 </header>
 <main id="main" class="report">
 <h1>What breaks on 15 March 2027</h1>
 <p class="lede">25 to 30% of HTTPS sites we scanned chain to a CA key Chrome stops trusting on 15 Mar 2027.</p>
-<p>Scan run 10 Dec 2026 from a cloud host with <code>certferry check</code>.</p>
+<p>Scan run 10 Dec 2026 from a cloud host with <code>boottop check</code>.</p>
 <h2>What changes</h2>
 <p>On 3 Dec 2026 Google said Chrome will stop trusting certificate authority keys that use ECDSA P-256 from 15 Mar 2027 <!-- design-ignore: prose about a date, not a gradient -->, with a full-page warning for sites whose certificate chains to one (<a href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">Google</a>). Coverage says it applies to certificates issued before that date too (<a href="https://hwbusters.com/news/chrome-will-block-certificates-from-p-256-cas-on-march-15-and-googles-own-we1-is-caught-in-it/">Hardware Busters</a>). The same day, the CA/Browser Forum cap on public certificate lifetimes drops to 100 days, and to 47 days on 15 Mar 2029 (<a href="https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/">SC-081v3</a>).</p>
 <h2>What we measured</h2>
@@ -124,14 +124,14 @@
 </ul>
 <h2>Method and limits</h2>
 <ul>
-<li>Tool: <code>certferry check -json -workers 24 -timeout 8s</code> (this repo, main branch). It reads the chain each server sends and the root the scanning host's trust store picks; a browser may build a different path.</li>
+<li>Tool: <code>boottop check -json -workers 24 -timeout 8s</code> (this repo, main branch). It reads the chain each server sends and the root the scanning host's trust store picks; a browser may build a different path.</li>
 <li>Apex domains only, port 443. 1,012 of 5,000 did not answer with TLS in time or refused the connection (many list entries are not websites); 147 answered with a cert that did not verify; 2 were seen through the scan host's TLS inspection and dropped. Percentages use publicly trusted hosts only.</li>
 <li>Random sample seed 20261210. Raw JSON is kept privately; per-site results are not published.</li>
 <li>The Chrome rule's exact scope (roots vs intermediates vs cross-signs, enterprise roots) is still being clarified. We count any P-256 key in the path.</li>
 </ul>
 <h2>Check your own</h2>
-<pre><code>go install github.com/natikchhabra/certferry/cmd/certferry@latest
-certferry check -f hosts.txt
+<pre><code>go install github.com/natikchhabra/boottop/cmd/boottop@latest
+boottop check -f hosts.txt
 </code></pre>
 <p>It also reads RDP certificates on 3389 and PEM files exported from machines it cannot reach.</p>
 <a class="back" href="./#join">Join the waitlist for the fixes</a>

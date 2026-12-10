@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/natikchhabra/certferry/internal/deploy"
+	"github.com/natikchhabra/boottop/internal/deploy"
 )
 
 // importScript adds the PFX to LocalMachine\My (key persisted in the machine
@@ -98,7 +98,7 @@ func importCert(ctx context.Context, ps PowerShell, m *deploy.Material, grant st
 		Password:   pw,
 		Thumbprint: m.Thumbprint(),
 		Leaf:       base64.StdEncoding.EncodeToString(m.Leaf().Raw),
-		Friendly:   "certferry " + m.Leaf().NotAfter.UTC().Format("2006-01-02"),
+		Friendly:   "boottop " + m.Leaf().NotAfter.UTC().Format("2006-01-02"),
 		Grant:      grant,
 	}
 	for _, c := range m.Chain[1:] {

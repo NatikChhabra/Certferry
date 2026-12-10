@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/natikchhabra/certferry/internal/deploy"
+	"github.com/natikchhabra/boottop/internal/deploy"
 	pkcs12 "software.sslmate.com/src/go-pkcs12"
 )
 
@@ -24,7 +24,7 @@ func testMaterial(t *testing.T, cn string) *deploy.Material {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ca := &x509.Certificate{SerialNumber: big.NewInt(time.Now().UnixNano()), Subject: pkix.Name{CommonName: "certferry test CA"},
+	ca := &x509.Certificate{SerialNumber: big.NewInt(time.Now().UnixNano()), Subject: pkix.Name{CommonName: "boottop test CA"},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(48 * time.Hour), IsCA: true, BasicConstraintsValid: true,
 		KeyUsage: x509.KeyUsageCertSign}
 	caDER, _ := x509.CreateCertificate(rand.Reader, ca, ca, k.Public(), k)

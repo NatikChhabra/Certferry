@@ -17,7 +17,7 @@ jobs:
           go-version: '1.24'
       - run: go vet ./...
       - run: go test -race -count=1 ./...
-      - run: go build ./cmd/certferry
+      - run: go build ./cmd/boottop
 
   # Real IIS and RDP on a Windows Server runner.
   windows-integration:
@@ -34,7 +34,7 @@ jobs:
           Install-WindowsFeature -Name Web-Server -IncludeManagementTools | Out-Null
           Import-Module WebAdministration
           New-Item -ItemType Directory -Force C:\cf-www | Out-Null
-          Set-Content C:\cf-www\index.html 'certferry test'
+          Set-Content C:\cf-www\index.html 'boottop test'
           foreach ($p in @(@{n='cf-test';port=8443}, @{n='cf-test2';port=8444})) {
             New-Website -Name $p.n -PhysicalPath C:\cf-www -Port ($p.port + 100) | Out-Null
             New-WebBinding -Name $p.n -Protocol https -Port $p.port | Out-Null
@@ -56,7 +56,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          go build -o cf.exe ./cmd/certferry
+          go build -o cf.exe ./cmd/boottop
           go run ./internal/testca -out $env:RUNNER_TEMP -name cli.example
           ./cf.exe deploy iis -cert "$env:RUNNER_TEMP\fullchain.pem" -key "$env:RUNNER_TEMP\privkey.pem" -site cf-test -port 8443
           if ($LASTEXITCODE -ne 0) { throw "deploy exit $LASTEXITCODE" }

@@ -10,7 +10,7 @@ import (
 	"net"
 	"time"
 
-	"github.com/natikchhabra/certferry/internal/rdp"
+	"github.com/natikchhabra/boottop/internal/rdp"
 )
 
 // Probe says how to reach the live service after a deploy.

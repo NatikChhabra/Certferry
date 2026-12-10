@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/natikchhabra/certferry/internal/rdp"
+	"github.com/natikchhabra/boottop/internal/rdp"
 )
 
 // Result is the report for one target.

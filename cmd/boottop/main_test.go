@@ -19,7 +19,7 @@ func TestRunNoTargets(t *testing.T) {
 	if code := run(nil, strings.NewReader(""), &out, &errb); code != 64 {
 		t.Fatalf("want usage exit 64, got %d", code)
 	}
-	if !strings.Contains(errb.String(), "certferry check") {
+	if !strings.Contains(errb.String(), "boottop check") {
 		t.Fatal("usage should print")
 	}
 }
