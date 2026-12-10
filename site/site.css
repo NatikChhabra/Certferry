@@ -10,8 +10,8 @@ body{font-size:18px}
 .btn.btn-dip,.btn.btn-dip:hover,.btn.btn-dip:focus-visible{background:#f2efe8 !important;color:#14181b} /* design-ignore: the waterline does the hover, the base kit hover must not tint the hull */
 .btn-dip .dip__dry{display:inline-block;clip-path:inset(0 0 0 0);transition:clip-path .38s cubic-bezier(.34,1.45,.64,1)}
 .btn-dip .dip__wet{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;clip-path:inset(86% 0 0 0);transition:clip-path .38s cubic-bezier(.34,1.45,.64,1);pointer-events:none}
-@media (hover:hover) and (pointer:fine){.btn-dip:hover::before{transform:scaleY(.5)}.btn-dip:hover .dip__wet{clip-path:inset(50% 0 0 0)}.btn-dip:hover .dip__dry{clip-path:inset(0 0 50% 0)}}
-.btn-dip:focus-visible::before{transform:scaleY(.5)}.btn-dip:focus-visible .dip__wet{clip-path:inset(50% 0 0 0)}.btn-dip:focus-visible .dip__dry{clip-path:inset(0 0 50% 0)}
+@media (hover:hover) and (pointer:fine){.btn-dip:hover::before{transform:scaleY(.25)}.btn-dip:hover .dip__wet{clip-path:inset(75% 0 0 0)}}
+.btn-dip:focus-visible::before{transform:scaleY(.25)}.btn-dip:focus-visible .dip__wet{clip-path:inset(75% 0 0 0)}
 .btn-dip::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;z-index:-1;background:#d4664f;transform:translateX(-110%) skewX(-12deg);opacity:0;pointer-events:none}
 .btn-dip.is-paint::after{animation:dip-paint .42s cubic-bezier(.22,1,.36,1)}
 @keyframes dip-paint{0%{opacity:1;transform:translateX(-110%) skewX(-12deg)}80%{opacity:1}100%{opacity:0;transform:translateX(250%) skewX(-12deg)}}
@@ -523,3 +523,28 @@ main > section.section{padding-top:clamp(104px,13svh,136px)}
 .stage__what{margin:10px 0 0;max-width:52ch;font-size:18px;line-height:1.45;color:#c9d0d4}
 @media (max-width:767px){.stage__what{font-size:15px;margin-top:6px}.stage__name{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.stage__end .wm-hero{clip-path:none;animation:none}}
+
+/* waitlist forms: one wide row (email + button joined), a plain head and the promise under it; reads as a list to join, not a sign-in */
+.form.waitlist{display:grid;gap:10px;max-width:640px;margin:0}
+.waitlist__head{margin:0;font-size:17px;font-weight:650;color:#f2efe8;letter-spacing:-.005em}
+.waitlist__row{display:flex;align-items:stretch;min-width:0}
+.form.waitlist .waitlist__row input[type=email]{flex:1 1 auto;min-width:0;min-height:56px;padding:0 18px;font:inherit;font-size:17px;background:#1b2226;border:1px solid #4a555c;border-right:0;color:#f2efe8;border-radius:2px 0 0 2px} /* design-ignore: form fields need a visible edge on the dark ground */
+.form.waitlist .waitlist__row .btn{flex:0 0 auto;min-height:56px;padding-inline:26px;border-radius:0 2px 2px 0;white-space:nowrap}
+.waitlist__help{margin:0;font-size:15px;color:#b3bbc0}
+.form.waitlist .form__status{margin:0;min-height:0;color:#5fbf93}
+.form.waitlist .form__status:empty{display:none}
+.waitlist--close{margin-top:8px}
+/* one error, in the draught-mark yellow, only after a submit */
+.form[data-fix=none] .field__error{margin:0;color:#f0b323;font-size:15px}
+.form[data-fix=none] .field__error::before{background:#f0b323;color:#14181b}
+.form[data-fix=none] input[aria-invalid=true]{border-color:#f0b323 !important} /* design-ignore: the failing field must show which one */
+.joinbar__form .field__error{flex-basis:100%;order:3;font-size:14px}
+@media (max-width:519px){
+  .waitlist__row{flex-direction:column;gap:10px}
+  .form.waitlist .waitlist__row input[type=email]{border-right:1px solid #4a555c;border-radius:2px}
+  .form.waitlist .waitlist__row .btn{border-radius:2px;width:100%}
+}
+.form.waitlist{width:100%;grid-template-columns:minmax(0,1fr)}
+.form.waitlist > *{grid-column:1 / -1}
+.joinbar__form:has(.field__error:not([hidden])){flex-wrap:wrap}
+.joinbar__form .field__error{margin:0}

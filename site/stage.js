@@ -135,11 +135,12 @@ if (stage) {
   window.__storyLag = () => (started ? pT - ps : 1);
   window.__storyP = () => ps;
   window.__storyStart = begin;
+  let lastTx = 0;
   const render = (p) => {
     if (Math.abs(p - last) < 0.0002 && tInDone && !mt.some((m, i) => m && performance.now() - m < 4 * STEP + WARN + LEAD + 4600)) return; last = p;
     const now = performance.now();
     // read the cards' boxes before any write this frame (layout is still clean from the last paint, so no forced reflow)
-    const boxes = machs.map(m => m.getBoundingClientRect());
+    const boxes = machs.map(m => m.getBoundingClientRect()), widths = machs.map(m => m.offsetWidth);
     const g = geo, X = (geo.gap * 1.5);
 
     // camera: hold on the browser, pull to the fleet, pass along it, come back, step back for the headline
@@ -150,6 +151,7 @@ if (stage) {
     let rx = mix(0, 4, toFleet); rx = mix(rx, 0, back); rx = mix(rx, 14, away);
     const ry = (toFleet - back) * mix(-9, 9, pass) * (g.phone ? .25 : 1);
     const ty = mix(0, g.phone ? 30 : -40, toFleet) * (1 - back) + mix(0, -40, away);
+    const dTx = tx - lastTx; lastTx = tx;
     cam.style.transform = `translate3d(${tx}px,${ty}px,${tz}px) rotateX(${rx}deg) rotateY(${ry}deg)`;
 
     // the browser leaves left as time rewinds and comes back from the right, fixed
@@ -172,7 +174,12 @@ if (stage) {
       const op = clamp(toFleet * 1.4 - .2) * clamp(1 - (p - .70) / .015);
       place(m, +m.dataset.x, g.mY, g.mz - Math.abs(sx) * .25, turn, op);
       const bx = boxes[i]; // a card cut by the screen edge fades out (box from the last frame, read before writes)
-      if (op > 0) { const vis = (Math.min(bx.right, innerWidth - 32) - Math.max(bx.left, 32)) / bx.width; m.style.opacity = op * clamp((vis - .97) / .03); }
+      if (op > 0) { // the box is one frame old, so also test where this frame's camera move puts it; the worse of the two wins
+        const k = widths[i] ? bx.width / widths[i] : 1, sh = dTx * k * 1.25;
+        const vOf = (l, r) => (Math.min(r, innerWidth - 32) - Math.max(l, 32)) / bx.width;
+        const vis = Math.min(vOf(bx.left, bx.right), vOf(bx.left + sh, bx.right + sh));
+        m.style.opacity = op * clamp((vis - .97) / .03);
+      }
       const a = .30 + i * .1, steps = stepsOf[i];
       if (p < a) mt[i] = 0; else if (!mt[i]) mt[i] = now;
       const el = mt[i] ? now - mt[i] - (i === 0 ? LEAD : 0) : -1; // checks run on a clock once the camera reaches the machine
@@ -203,7 +210,7 @@ if (stage) {
     // clock and caption
     let c = 'Mon 08:12', w = 'Monday morning', cp = 'The intranet certificate on your Windows server ran out at 23:59 on Sunday. Nobody had it on a list.';
     if (p >= .17 && p < .29) { const d = Math.round(30 * seg(p, .17, .28)); c = d ? `${d} day${d === 1 ? '' : 's'} back` : 'Mon 08:12'; w = 'Rewinding'; cp = '30 days earlier.'; }
-    else if (p >= .29 && p < .715) { c = shown ? ts(shown - 1).slice(0, 5) : '02:00'; w = '30 days before it runs out'; cp = 'boottop renews each cert, binds it, checks it live, and rolls back if the check fails.'; if (failCap === 1) cp = 'iis-web02 failed its check. Rolled back in 2.1 s.'; else if (failCap === 2) cp = 'Binding fixed, checked again: passed.'; }
+    else if (p >= .29 && p < .715) { c = shown ? ts(shown - 1).slice(0, 5) : '02:00'; w = '30 days before it runs out'; cp = 'The agent renews each cert, binds it, checks it live, and rolls back if the check fails.'; if (failCap === 1) cp = 'iis-web02 failed its check. Rolled back in 2.1 s.'; else if (failCap === 2) cp = 'Binding fixed, checked again: passed.'; }
     else if (p >= .715) { c = 'Mon 08:12'; w = 'The same Monday'; cp = 'Same Monday, 08:12. Nothing broke.'; }
     if (clock.textContent !== c) clock.textContent = c;
     if (when.textContent !== w) when.textContent = w; if (cap.textContent !== cp) cap.textContent = cp;

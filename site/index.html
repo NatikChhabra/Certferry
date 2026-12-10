@@ -61,7 +61,7 @@
       <div class="nav__item"><a class="nav__link" href="#check">Free check</a></div>
       <div class="nav__item"><a class="nav__link" href="#report">Breakage report</a></div>
     </nav>
-    <div class="nav__actions"><a class="btn btn--primary btn-dip" href="#contact">Get the Windows build first</a></div>
+    <div class="nav__actions"><a class="btn btn--primary btn-dip" href="#contact">Join the waitlist</a></div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </div>
 </header>
@@ -101,19 +101,24 @@
         <img class="wm-hero" src="wordmark.svg" alt="boottop" width="284" height="100">
         <p class="stage__big">Renewed 30 days early, checked live, rolled back if it fails.</p>
         <p class="stage__name">A boot top is the band of paint at a ship's waterline, repainted more often than anything else on the hull. Certificates are the same job.</p>
-        <p class="stage__lead">From 15 March 2027 a certificate lasts 100 days at most, 47 by 2029. Most ACME tools stop when the file is written. boottop binds it to RD Gateway, IIS, a Java keystore or a firewall GUI, checks the live port, and rolls back if the old cert is still served.</p>
-        <form class="form hero-join" data-waitlist action="#contact" method="post" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
-          <label for="h-email">Work email</label>
-          <input id="h-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@company.com">
+        <p class="stage__lead">From 15 March 2027 a certificate lasts 100 days at most, 47 by 2029. Most ACME tools stop when the file is written. The agent binds it to RD Gateway, IIS, a Java keystore or a firewall GUI, checks the live port, and rolls back if the old cert is still served.</p>
+        <form class="form hero-join waitlist" data-waitlist data-fix="none" action="#contact" method="post" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+          <p class="waitlist__head">Waitlist: Windows build, early access</p>
+          <div class="waitlist__row">
+            <label class="sr-only" for="h-email">Work email</label>
+            <input id="h-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@company.com" aria-describedby="h-email-help h-email-err">
+            <button class="btn btn--primary btn-dip" type="submit">Join the waitlist</button>
+          </div>
+          <p class="field__error" id="h-email-err" hidden>Enter your work email to join, like you@company.com.</p>
+          <p class="waitlist__help" id="h-email-help">One email when the Windows build ships. No spam.</p>
           <input type="hidden" name="page" value="hero">
-          <button class="btn btn--primary btn-dip" type="submit">Get the Windows build first</button>
           <p class="form__status" role="status" data-form-status></p>
         </form>
         <p class="hero__proof">Open source (AGPL), built by Natik Chhabra<span data-stars></span>. The agent runs inside your network, so the private key never leaves it. First Windows build in January. <a href="#check">Or run the free check now</a>.</p>
       </div>
     </div>
     <div class="sr-only">
-      <p>Monday 08:12: the intranet shows a certificate error because its certificate expired on Sunday, and the help desk gets a ticket. Thirty days earlier, with boottop, the agent renews the certificate on each machine: the key is made on the machine, the certificate is issued, bound to the service and checked live. On one IIS server the check fails, boottop rolls back in two seconds, fixes the binding and serves the new certificate. The same Monday then starts with no error.</p>
+      <p>Monday 08:12: the intranet shows a certificate error because its certificate expired on Sunday, and the help desk gets a ticket. Thirty days earlier, with the agent installed, it renews the certificate on each machine: the key is made on the machine, the certificate is issued, bound to the service and checked live. On one IIS server the check fails, the agent rolls back in two seconds, fixes the binding and serves the new certificate. The same Monday then starts with no error.</p>
     </div>
   </section>
 
@@ -171,15 +176,19 @@
   <div class="wrap">
     <div class="closing__cta close--type">
       <div class="section-head">
-        <h2 id="close-h">Join the <img class="wm" src="wordmark.svg" alt="boottop" width="71" height="25"> waitlist</h2>
+        <h2 id="close-h">Join the waitlist</h2>
         <p>You get the Windows build before it is public, and a say in which machine it supports next. One email when it is ready. No newsletter, and I don't share your address.</p>
       </div>
-      <form class="form join" data-waitlist action="#contact" method="post" data-endpoint="" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
-        <div class="field"><label for="f-email">Work email</label>
-          <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
-          <p class="field__error" id="f-email-err" hidden>Write an email address with an @, like you@company.com.</p></div>
+      <form class="form waitlist waitlist--close" data-waitlist data-fix="none" action="#contact" method="post" data-endpoint="" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+        <p class="waitlist__head">Waitlist: Windows build, early access</p>
+        <div class="waitlist__row">
+          <label class="sr-only" for="f-email">Work email</label>
+          <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@company.com" aria-describedby="f-email-help f-email-err">
+          <button class="btn btn--primary btn-dip" type="submit">Join the waitlist</button>
+        </div>
+        <p class="field__error" id="f-email-err" hidden>Enter your work email to join, like you@company.com.</p>
+        <p class="waitlist__help" id="f-email-help">One email when the Windows build ships. No spam.</p>
         <input type="hidden" name="page" value="home">
-        <div class="btn-row"><button class="btn btn--primary btn-dip" type="submit">Get the Windows build first</button></div>
         <p class="form__status" role="status" data-form-status></p>
       </form>
     </div>
@@ -200,12 +209,13 @@
 </footer>
   <nav class="joinbar" data-joinbar aria-label="Join the waitlist">
     <div class="wrap joinbar__in">
-      <p class="joinbar__say"><img class="wm" src="wordmark.svg" alt="boottop" width="71" height="25"> renews the certs other ACME tools leave on disk. From 15 March 2027 they last 100 days at most.</p>
-      <form class="form joinbar__form" data-waitlist action="#contact" method="post" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
-        <label class="joinbar__label" for="j-email">Work email</label>
-        <input id="j-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="Work email">
+      <p class="joinbar__say"><b>Waitlist:</b> the Windows build, before it is public. Certs drop to 100 days on 15 March 2027.</p>
+      <form class="form joinbar__form" data-waitlist data-fix="none" action="#contact" method="post" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+        <label class="sr-only" for="j-email">Work email</label>
+        <input id="j-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@company.com" aria-describedby="j-email-err">
+        <p class="field__error" id="j-email-err" hidden>Enter your work email to join, like you@company.com.</p>
         <input type="hidden" name="page" value="bar">
-        <button class="btn btn--primary btn-dip" type="submit">Get it first</button>
+        <button class="btn btn--primary btn-dip" type="submit">Join</button>
         <p class="form__status" role="status" data-form-status></p>
       </form>
     </div>

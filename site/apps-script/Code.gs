@@ -83,7 +83,7 @@ function doPost(e) {
     }
     const token = Utilities.getUuid();
     sh.appendRow([new Date(), email, clean_(p.company, 120), clean_(p.devices, 300), clean_(p.page, 60), "pending", token, ""]);
-    const link = SELF_URL + "?confirm=" + encodeURIComponent(token);
+    const link = (SELF_URL || ScriptApp.getService().getUrl()) + "?confirm=" + encodeURIComponent(token);
     MailApp.sendEmail({
       to: email,
       subject: "One click to get the boottop Windows build first",
