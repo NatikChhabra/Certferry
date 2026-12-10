@@ -681,3 +681,28 @@ main > .section{padding-block:72px}
 .scan__g .scan__q{align-self:start}
 .facts__h{margin:0 0 28px;font-size:clamp(24px,2.2vw,32px);line-height:1.15;font-weight:700;color:#f2efe8}
 @media (max-width:639px){main > .section{padding-block:48px}.check .term pre{white-space:pre-wrap;overflow-wrap:anywhere}.check .check__install code{white-space:normal;overflow-wrap:anywhere}}
+/* final pass 5: final Fable check */
+.film[data-mode=scrub] .film__frame::before{background:linear-gradient(90deg,#14181b 0%,#14181b 44%,rgba(20,24,27,.5) 62%,rgba(20,24,27,.36) 100%)} /* design-ignore: film scrim, text column fully covered, the film's right side dimmed under the form */
+.film__slot .film__help,.film[data-mode] .film__slot .film__help{font-size:14px;color:rgba(242,239,232,.8);max-width:46ch}
+.film[data-mode=scrub] .film__help{top:calc(50% + var(--fw,960px) * .5625 * .375);bottom:auto}
+.nav__join{display:none}
+html.nav-join .nav__join{display:inline-flex}
+@media (max-width:639px){html.nav-join .nav__join{display:none}}
+.nav__join,.joinbar__form input[type=email],.joinbar__form .btn{border-radius:999px}
+.form.waitlist .waitlist__row input[type=email]{border-radius:999px 0 0 999px}
+.form.waitlist .waitlist__row .btn{border-radius:0 999px 999px 0}
+@media (min-width:1024px){.scan__in{gap:0}.scan__g:first-child{padding-right:40px}.scan__g+.scan__g{padding-left:40px}}
+@media (max-width:1023px){.scan__g+.scan__g{margin-top:16px;padding-top:20px;border-top:1px solid #2b3338}} /* design-ignore: divider inside the scan UI fragment */
+.facts__h{font-size:clamp(32px,3.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin-bottom:36px}
+.footer__legal a{white-space:nowrap}
+@media (max-width:639px){
+  .film[data-mode] .film__h1,.hero.film .film__h1{font-size:34px;line-height:1.1}
+  .film__head .film__sub{margin-top:16px}
+  main > section.section,main > section.section.check,main > section.section.report,main > section.section.facts{padding-block:48px}
+  .check .term pre{white-space:pre;overflow-x:auto;overflow-wrap:normal;font-size:11.5px}
+  .facts__h{font-size:28px;margin-bottom:20px}
+}
+.film[data-mode=scrub] .film__frame .film__help{top:calc(85.6% + 14px);bottom:auto;color:#4a4f52}
+.film[data-mode=scrub] .film__frame::before{background:linear-gradient(90deg,#14181b 0%,#14181b 46%,rgba(20,24,27,.58) 64%,rgba(20,24,27,.46) 100%)} /* design-ignore: film scrim, text column fully covered, the film's right side dimmed under the form */
+.film[data-mode=scrub] .film__stage,.film[data-mode=scrub] .film__pin{background:#14181b}
+@media (max-width:639px){.check .check__install code{white-space:nowrap;overflow-wrap:normal;overflow-x:auto}}

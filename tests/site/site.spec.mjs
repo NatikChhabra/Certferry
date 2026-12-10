@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/api\.github\.com/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: '{"stargazers_count":0}' }));
 });
 
-for (const path of ["/", "/report.html"]) {
+for (const path of ["/", "/report.html", "/privacy.html"]) {
   test(`${path}: loads clean`, async ({ page }) => {
     const errors = [];
     const failed = [];

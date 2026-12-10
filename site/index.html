@@ -73,7 +73,7 @@
     <div class="film__pin">
       <div class="wrap film__head">
         <h1 id="hero-h" class="film__h1">Certificate renewal for the servers ACME can’t reach</h1>
-        <p class="film__sub"><span class="film__say">From 15 March 2027, new public certificates last 100 days at most. boottop renews, binds and live-checks them on IIS, RD Gateway, Java keystores and firewalls. Open source (AGPL), built in the open by Natik Chhabra <a href="https://github.com/NatikChhabra/boottop" rel="noopener">on GitHub</a>.</span><span class="film__say film__say--end" aria-hidden="true">Waitlist for the Windows build, early access. One email when it ships. No spam.</span></p>
+        <p class="film__sub"><span class="film__say">From 15 March 2027, new public certificates last 100 days at most. boottop renews, binds and live-checks them on IIS, RD Gateway and Exchange, with Java keystores and firewalls next. Open source (AGPL), built in the open by Natik&nbsp;Chhabra <a href="https://github.com/NatikChhabra/boottop" rel="noopener">on GitHub</a>.</span><span class="film__say film__say--end" aria-hidden="true">The Windows agent ships in January. One email, no spam.</span></p>
         <div class="film__slot" data-slot></div>
         <p class="film__cue" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M6 1v9M2 6.5 6 10.5l4-4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Scroll to play the film, 30 seconds</p>
       </div>
@@ -101,7 +101,7 @@
         <p class="film__note">The agent in this film is the January build, in development.</p>
         <a class="film__skip" href="#how">Skip the film</a>
         </div>
-        <p class="film__help" id="h-email-help">Waitlist for the Windows build, early access. One email when it ships. No spam.</p>
+        <p class="film__help" id="h-email-help">The Windows agent ships in January. Join to get it before it is public, and a say in what it supports next. One email, no spam.</p>
       </div>
     </div>
     <div class="sr-only">
@@ -116,8 +116,8 @@
       <ul class="facts__list">
         <li><b>Today</b><span><code>boottop check</code> is free: it tells you which of your hosts the 2027 changes hit.</span></li>
         <li><b>January</b><span>The Windows agent: IIS, RD Gateway and Exchange. Then Java keystores, HAProxy and nginx, Proxmox and OPNsense.</span></li>
-        <li><b>How it runs</b><span>An agent on your server proves the name with DNS-01, so internal hosts need no open port. Keys and DNS credentials stay on that machine. Runs on its own, or reports to a control plane you can host yourself.</span></li>
-        <li><b>Every deploy</b><span>Bound, then checked live over TLS. If the new certificate isn’t served, the old one goes back.</span></li>
+        <li><b>On your server</b><span>The agent proves the name with DNS-01, so internal hosts need no open port. Keys and DNS credentials never leave that machine.</span></li>
+        <li><b>After each deploy</b><span>Bound, then checked live over TLS. If the new certificate isn’t served, the old one goes back.</span></li>
       </ul>
     </div>
   </section>
@@ -149,7 +149,7 @@
           <li><b>Any TLS port</b><span>HTTPS, SMTP, LDAPS, the appliance GUI.</span></li>
           <li><b>RDP on 3389</b><span>The cert Remote Desktop really serves.</span></li>
           <li><b>PEM files</b><span>Certs exported from a keystore or a box.</span></li>
-          <li><b>Exit codes 0, 1, 2</b><span>Fine, needs action, breaks. Ready for a script.</span></li>
+          <li><b>Exit codes 0, 1, 2</b><span>Fine, needs action, breaks.</span></li>
         </ul>
       </div>
     </div>
@@ -182,7 +182,8 @@
     <div class="closing__cta close--type">
       <div class="section-head">
         <h2 id="close-h">Join the waitlist</h2>
-        <p>You get the Windows build before it is public, and a say in which machine it supports next. One email when it is ready. No newsletter, and I don’t share your address.</p>
+        <p>You get the Windows build before it is public, and a say in which server or appliance it supports next. One email when it is ready. No newsletter, and I don’t share your address.</p>
+        <p>The agent, every connector and the checker are free and open source (AGPL). A paid hosted view across many clients, for MSPs, comes later.</p>
         <p class="closing__maker">Built in the open by Natik Chhabra. <a href="https://github.com/NatikChhabra/boottop" rel="noopener">Code on GitHub</a>.</p>
       </div>
       <form class="form waitlist waitlist--close" data-waitlist data-fix="none" action="#contact" method="post" data-endpoint="" data-sent="You’re on the list. Check your inbox for one confirm link." novalidate>
@@ -192,7 +193,7 @@
           <button class="btn btn--primary btn-dip" type="submit">Join the waitlist</button>
         </div>
         <p class="field__error" id="f-email-err" hidden>Enter your work email to join, like you@company.com.</p>
-        <p class="waitlist__help" id="f-email-help">Used only to email you about boottop. Reply to any email to be removed.</p>
+        <p class="waitlist__help" id="f-email-help">Used only to email you about boottop. Reply to any email to be removed. <a href="privacy">Privacy</a>.</p>
         <input type="hidden" name="page" value="home">
         <p class="form__status" role="status" data-form-status></p>
       </form>
@@ -209,6 +210,7 @@
           <li><a href="report">Breakage report</a></li>
           <li><a href="https://github.com/NatikChhabra/boottop">GitHub</a></li>
           <li><a href="https://github.com/NatikChhabra/boottop/blob/main/SECURITY.md">Security</a></li>
+          <li><a href="privacy">Privacy</a></li>
           <li><a href="https://github.com/NatikChhabra/boottop/issues">Issues</a></li>
         </ul>
       </div>

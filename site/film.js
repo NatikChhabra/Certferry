@@ -36,7 +36,7 @@ if (film) {
   const placeJoin = () => {
     const onFilm = mode === 'scrub' && begun;
     const home = onFilm ? frame : slot;
-    if (home && join.parentElement !== home) { home.append(join); if (help) (onFilm ? film.querySelector('.film__pin') : slot).append(help); }
+    if (home && join.parentElement !== home) { home.append(join); if (help) (onFilm ? frame : slot).append(help); }
     join.inert = onFilm && !ctaOn;
   };
   const DWELL = 1.1; // seconds of normal speed after each readable point
@@ -88,7 +88,11 @@ if (film) {
 
   // the real form lands on the film's own "Join the waitlist" button at the end card
   let formOn = false;
-  const syncBar = () => { if (bar) bar.classList.toggle('off', (ctaOn && visible) || footOn || (formOn && !(mode === 'scrub' && begun)) || (mode === 'scrub' && visible)); };
+  const syncBar = () => {
+    if (bar) bar.classList.toggle('off', (ctaOn && visible) || footOn || (formOn && !(mode === 'scrub' && begun)) || (mode === 'scrub' && visible));
+    // the nav button only shows while the film plays, the one moment no form is on screen
+    document.documentElement.classList.toggle('nav-join', mode === 'scrub' && visible && begun && !ctaOn && !footOn);
+  };
   const setCta = (on) => {
     if (on === ctaOn) return;
     ctaOn = on;
@@ -193,7 +197,7 @@ if (film) {
     // the film fills the room edge to edge: cover, but never crop more than ~12% past a full fit
     const aw = stage.clientWidth, ah = stage.clientHeight;
     const contain = Math.min(aw, ah * 16 / 9), cover = Math.max(aw, ah * 16 / 9);
-    film.style.setProperty('--fw', Math.floor(Math.max(320, Math.min(cover, contain))) + 'px');
+    film.style.setProperty('--fw', Math.floor(Math.max(320, Math.min(cover, contain * 1.025))) + 'px');
   };
   const fitBar = () => fit();
   fitBar();
