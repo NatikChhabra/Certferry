@@ -4,10 +4,10 @@ name: deploy
 # Without them this workflow skips itself; nothing else depends on it.
 on:
   pull_request:
-    paths: ['site/**']
+    paths: ['site/**', 'functions/**', 'sitefn/**']
   push:
     branches: [main]
-    paths: ['site/**']
+    paths: ['site/**', 'functions/**', 'sitefn/**']
   workflow_dispatch:
 permissions:
   contents: read
