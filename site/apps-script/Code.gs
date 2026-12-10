@@ -2,7 +2,7 @@
 // Setup (once, signed in as the outreach Google account):
 // 1. Create a Sheet named "boottop waitlist". Extensions > Apps Script. Paste this file.
 // 2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
-// 3. Copy the /exec URL into ENDPOINT in site/app.js and into SELF_URL below.
+// 3. Copy the /exec URL into ENDPOINT in site/join.js and into SELF_URL below.
 // Rows: time, email, company, devices, page, status (pending/confirmed), token, confirmed_at.
 
 const SELF_URL = ""; // the /exec URL, used to build the confirm link

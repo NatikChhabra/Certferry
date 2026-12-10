@@ -13,6 +13,11 @@ async function mockEndpoint(page) {
   return hits;
 }
 
+// The page asks GitHub for the star count; answer it here so a rate-limited CI runner doesn't log an error.
+test.beforeEach(async ({ page }) => {
+  await page.route(/api\.github\.com/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: '{"stargazers_count":0}' }));
+});
+
 for (const path of ["/", "/report.html"]) {
   test(`${path}: loads clean`, async ({ page }) => {
     const errors = [];
@@ -58,34 +63,34 @@ test("every internal link and anchor resolves", async ({ page, request }) => {
 test("waitlist: bad email is blocked, nothing is sent", async ({ page }) => {
   const hits = await mockEndpoint(page);
   await page.goto("/");
-  await page.fill("#email", "not-an-email");
-  await page.click("#join button[type=submit]");
+  await page.fill("#f-email", "not-an-email");
+  await page.click("#contact form[data-waitlist] button[type=submit]");
+  await page.waitForTimeout(300);
   expect(hits).toHaveLength(0);
 });
 
-test("waitlist: a marked test signup shows the confirm message (mocked endpoint)", async ({ page }) => {
-  const hits = await mockEndpoint(page);
-  await page.goto("/");
-  await page.fill("#email", MARK);
-  await page.click("#join button[type=submit]");
-  const done = page.locator(".form-done, .form-note[data-state=error]");
-  await expect(done.first()).toBeVisible();
-  // With no endpoint set the form says it is not connected; with one it must have posted the marked email.
-  if (hits.length) {
-    expect(hits[0]).toContain(encodeURIComponent(MARK).replace(/%40/g, "%40"));
-    await expect(page.locator(".form-done")).toContainText("Check your inbox");
-  } else {
-    await expect(page.locator(".form-note[data-state=error]")).toContainText("isn't connected");
-  }
-});
+for (const [path, input] of [["/", "#f-email"], ["/", "#j-email"], ["/report.html", "#f-email"], ["/report.html", "#j-email"]]) {
+  test(`waitlist: ${path} ${input} posts a marked signup and shows the confirm line (mocked endpoint)`, async ({ page }) => {
+    const hits = await mockEndpoint(page);
+    await page.goto(path);
+    await page.fill(input, MARK);
+    const form = page.locator(`form:has(${input})`);
+    await form.locator("button[type=submit]").click();
+    await expect.poll(() => hits.length).toBe(1);
+    expect(hits[0]).toContain(encodeURIComponent(MARK));
+    await expect(form.locator("[data-form-status]")).toContainText("Check your inbox");
+  });
+}
 
-test("calculator updates with inputs", async ({ page }) => {
+test("story: plays by itself, skip jumps to the sign-up, and the email bar is there from the first screen", async ({ page }) => {
   await page.goto("/");
-  await page.fill("#boxes", "10");
-  const a = await page.locator('[data-r="2029"]').textContent();
-  await page.fill("#boxes", "20");
-  const b = await page.locator('[data-r="2029"]').textContent();
-  expect(Number(b.replace(/,/g, ""))).toBe(Number(a.replace(/,/g, "")) * 2);
+  await expect(page.locator(".joinbar")).toBeInViewport();
+  await page.evaluate(() => window.__storyStart());
+  const skip = page.locator("[data-ctl]");
+  await expect(skip).toBeVisible({ timeout: 12000 });
+  await skip.click();
+  await expect(page.locator("[data-end] #h-email")).toBeInViewport();
+  await expect(skip).toHaveText("Watch again");
 });
 
 test("copy rules: no em or en dashes in visible text", async ({ page }) => {

@@ -1,0 +1,26 @@
+// The waitlist goes to a Google Apps Script web app. Its /exec answers with a redirect that a browser may not let a
+// page read across origins, so the form is sent with mode no-cors as plain form fields (which doPost reads from
+// e.parameter). The kit has already checked the fields: a bad form never reaches here. A network failure still shows
+// the failed line; the confirm email is the real proof, and the script ignores a second signup with the same email.
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxEbh38JOIvCHl1Arqj8xeVVEyB4PjSFv5o1u5YUrKxZss14Tq-VDViIOSqA3mOntWhZg/exec';
+document.addEventListener('submit', async (e) => {
+  const form = e.target.closest('form[data-waitlist]');
+  if (!form || e.defaultPrevented || !ENDPOINT) return;
+  e.preventDefault();
+  const email = form.querySelector('[name=email]');
+  const st = form.querySelector('[data-form-status]');
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) { if (st) st.textContent = 'Write an email address with an @, like you@company.com.'; email.focus(); return; }
+  const status = form.querySelector('[data-form-status]');
+  const button = form.querySelector('[type="submit"]');
+  const say = (t) => { if (status) status.textContent = t; };
+  const wait = setTimeout(() => say('Sending'), 300);
+  if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+  try {
+    await fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(new FormData(form)) });
+    clearTimeout(wait); form.reset(); say(form.dataset.sent);
+  } catch {
+    clearTimeout(wait); say('Not sent: the connection failed. Your words are still here; try again.');
+  } finally {
+    if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
+  }
+});

@@ -1,165 +1,222 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software" data-radius="sharp" data-buttons="solid" data-motion="on">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>boottop: find the certs that break on 15 March 2027</title>
-<meta name="description" content="Chrome stops trusting P-256 CA keys and public certs cap at 100 days on 15 March 2027. boottop checks your hosts and pushes renewed certs to the machines nothing else reaches. Free and open source.">
-<meta name="theme-color" content="#0f0e0c">
-<link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>boottop: TLS certificate renewal for the servers ACME can't reach</title>
+<meta name="description" content="Open-source TLS certificate renewal for Windows servers, Remote Desktop, Java apps, Proxmox and firewalls. Renews, pushes the cert to the machine, checks it and rolls back if it is wrong.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="boottop: TLS certificate renewal for the servers ACME can't reach">
+<meta property="og:description" content="Renews, pushes the cert to the machine, checks it and rolls back if it is wrong. Open source.">
+<meta property="og:image" content="https://boottop.pages.dev/card.png">
+<meta property="og:url" content="https://boottop.pages.dev/">
+<link rel="canonical" href="https://boottop.pages.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#14181b">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preload" href="fonts/geologica.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+@font-face{font-family:"Geologica";src:url(fonts/geologica.ttf) format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Martian Mono";src:url(fonts/martian.ttf) format("truetype");font-weight:100 800;font-display:swap} /* design-ignore: Martian Mono is only for literal boottop CLI output */
+:root{
+  --p-bg:#14181b; --p-surface:#1e2428; --p-ink:#f2efe8; --p-muted:#9aa3a9;
+  --p-accent:#b8442f; --p-accent-ink:#ffffff; --p-action:#f2efe8; --p-action-ink:#14181b;
+  --p-inv-bg:#f2efe8; --p-inv-surface:#e0ded8; --p-inv-ink:#14181b; --p-inv-muted:#5f6161;
+  --p-inv-accent:#a43d2a; --p-inv-accent-ink:#ffffff; --p-inv-action:#14181b; --p-inv-action-ink:#f2efe8;
+  --font-display:"Geologica",system-ui,sans-serif;
+  --font-text:"Geologica",system-ui,sans-serif;
+  --font-mono:"Martian Mono",ui-monospace,monospace; /* design-ignore: Martian Mono is only for literal boottop CLI output */
+  --display-weight:700; --display-tracking:-0.025em; --display-tracking-xl:-0.035em; --ly-scale:.96;
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<!-- type: software
+     deal: hero custom (a pinned scroll stage: the Monday outage, rewound, renewed in 3D, replayed clean), nav plain, close type,
+     footer columns, rhythm dark-band, buttons brand (dipped), mark: the client's own lockup SVG
+     moments: none dealt; the hero's outage replay is the page's one scene -->
 <header class="nav">
-  <a class="wordmark" href="./">boottop</a>
-  <nav aria-label="Main">
-    <a href="report.html">Report</a>
-    <a href="https://github.com/NatikChhabra/Boottop">GitHub</a>
-    <a class="nav-action" href="#join">Join the waitlist</a>
-  </nav>
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top" aria-label="boottop, back to top"><img src="lockup.svg" alt="boottop" width="118" height="44"></a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#monday">How it works</a></div>
+      <div class="nav__item"><a class="nav__link" href="#check">Free check</a></div>
+      <div class="nav__item"><a class="nav__link" href="#report">Breakage report</a></div>
+    </nav>
+    <div class="nav__actions"><a class="btn btn--primary btn-dip" href="#contact">Join the waitlist</a></div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
 </header>
+<main id="top">
+  <section class="hero stage" id="monday" data-stage aria-labelledby="hero-h">
+    <span class="stage__start" data-start aria-hidden="true"></span>
+    <div class="stage__pin">
 
-<main id="main">
-  <section class="hero">
-    <div class="hero-copy">
-      <h1>Certs change on <span class="date">15&nbsp;March&nbsp;2027</span></h1>
-      <p class="lede">Chrome stops trusting P-256 CA keys and public certs cap at 100 days, on the same day. boottop finds what breaks, then pushes the renewed cert to the boxes nothing else reaches.</p>
-      <form class="join" data-join>
-        <label for="email-top">Work email</label>
-        <div class="join-row">
-          <input id="email-top" name="email" type="email" autocomplete="email" required placeholder="you@company.com">
-          <button type="submit">Join the waitlist</button>
+      <div class="scene" aria-hidden="true">
+        <div class="cam" data-cam>
+          <div class="win plane plane--browser" data-mode="without" data-ui>
+            <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__url"><b class="win__lock"></b>intranet.corvelfreight.com/leave</span></div>
+            <div class="win__body">
+              <div class="page-ok"><p class="page-ok__h">Leave requests</p><ul class="page-ok__rows"><li><span>Marta K.</span><span>23 to 27 Dec</span><span class="ok">Approved</span></li><li><span>Tom W.</span><span>2 Jan</span><span>Waiting</span></li><li><span>Ana M.</span><span>29 to 31 Dec</span><span class="ok">Approved</span></li><li><span>Rahul K.</span><span>6 to 8 Jan</span><span>Waiting</span></li><li><span>Lena S.</span><span>12 to 16 Jan</span><span class="ok">Approved</span></li><li><span>Omar H.</span><span>20 Jan</span><span>Waiting</span></li></ul></div>
+              <div class="page-err"><p class="page-err__h">Your connection is not private</p><p>Attackers might be trying to steal your information from <b>intranet.corvelfreight.com</b>.</p><p class="page-err__code">NET::ERR_CERT_DATE_INVALID</p></div>
+            </div>
+          </div>
+          <div class="ticket plane" data-ticket><b>Ticket 4127, 08:14</b><span>12 people can't open the intranet.<span class="hide-sm"> Remote Desktop says the certificate expired.</span></span></div>
+          <article class="mach plane" data-mach="0" data-ui><header><b>rds-gw01</b><span>Remote Desktop Gateway, Windows Server 2022</span></header><ol><li data-step="0"><i aria-hidden="true"></i><span>Key made on the machine, not exportable</span></li><li data-step="1"><i aria-hidden="true"></i><span>Issued by Let's Encrypt, 90 days</span></li><li data-step="2"><i aria-hidden="true"></i><span>Bound to the RD Gateway listener</span></li><li data-step="3"><i aria-hidden="true"></i><span>Live check on 443 and 3389: serving</span></li></ol></article>
+          <article class="mach plane" data-mach="1" data-ui><header><b>iis-web02</b><span>IIS, 3 sites on one IP</span></header><ol><li data-step="0"><i aria-hidden="true"></i><span>Key made on the machine</span></li><li data-step="1"><i aria-hidden="true"></i><span>Issued by Let's Encrypt, 90 days</span></li><li data-step="2"><i aria-hidden="true"></i><span>Bound by host name (SNI)</span></li><li data-step="3" data-t-wait="Live check on all 3 sites" data-t-warn="wiki still served the old cert: rolled back in 2.1 s" data-t-on="Binding fixed, live check passed, serving"><i aria-hidden="true"></i><span>Binding fixed, live check passed, serving</span></li></ol></article>
+          <article class="mach plane" data-mach="2" data-ui><header><b>fw-edge</b><span>OPNsense firewall, web GUI</span></header><ol><li data-step="0"><i aria-hidden="true"></i><span>Key made on the firewall</span></li><li data-step="1"><i aria-hidden="true"></i><span>Issued through DNS, no open port</span></li><li data-step="2"><i aria-hidden="true"></i><span>Pushed through the firewall's API</span></li><li data-step="3"><i aria-hidden="true"></i><span>Live check: GUI serving the new cert</span></li></ol></article>
+          <article class="mach plane" data-mach="3" data-ui><header><b>erp-app</b><span>Tomcat 10, Java keystore</span></header><ol><li data-step="0"><i aria-hidden="true"></i><span>Key made inside the keystore</span></li><li data-step="1"><i aria-hidden="true"></i><span>Issued by your internal CA</span></li><li data-step="2"><i aria-hidden="true"></i><span>Keystore swapped, Tomcat restarted</span></li><li data-step="3"><i aria-hidden="true"></i><span>Live check: serving, chain complete</span></li></ol></article>
+          <pre class="agentlog plane" data-log></pre>
         </div>
-        <p class="form-note" role="status" aria-live="polite"></p>
-      </form>
+      </div>
+      <div class="stage__shade" aria-hidden="true"></div>
+      <button type="button" class="stage__ctl" data-ctl hidden>Skip to the end</button>
+      <div class="stage__head">
+      <div class="stage__clock"><b data-clock>Mon 08:12</b><span data-when>Monday morning</span></div>
+      <h1 id="hero-h" class="stage__h1" data-h1>The certificate nobody remembers is your next outage</h1>
+
+      <p class="stage__cap" data-cap aria-live="off">The intranet certificate on your Windows server ran out at 23:59 on Sunday. Nobody had it on a list.</p>
+          <button type="button" class="stage__cue" data-cue><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 1.5v13l11-6.5z" fill="currentColor"/></svg><span>Rewind 30 days and watch the fix</span></button>
+
+      </div>
+      <div class="stage__end" data-end>
+        <p class="stage__big">boottop renews it 30 days early, checks it, and rolls back if it fails.</p>
+        <p class="stage__lead">From 15 March 2027 a certificate lasts 100 days at most, 47 by 2029. It works on the machines ACME tools skip: Windows servers, Remote Desktop, Java apps and firewalls.</p>
+        <form class="form hero-join" data-waitlist action="mailto:waitlist@boottop.example" method="post" enctype="text/plain" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+          <label for="h-email">Work email</label>
+          <input id="h-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@company.com">
+          <input type="hidden" name="page" value="hero">
+          <button class="btn btn--primary btn-dip" type="submit">Join the waitlist</button>
+          <p class="form__status" role="status" data-form-status></p>
+        </form>
+        <p class="hero__proof">Open source (AGPL), built by Natik Chhabra<span data-stars></span>. The agent runs inside your network, so the private key never leaves it. First Windows build in January. <a href="#check">Or run the free check now</a>.</p>
+      </div>
     </div>
-    <figure class="hero-out" data-ui role="img" aria-label="Real output of boottop check for reddit.com: a 180 day cert, flagged because renewals go to at least 4 a year from 15 March 2027 and the issuer looks hand renewed.">
-<pre><span class="o-host">$ boottop check reddit.com</span>
-
-<span class="o-host">reddit.com</span>
-  cert    *.reddit.com, RSA 2048, 180-day cert, 69 days left
-  chain   *.reddit.com -&gt; DigiCert Global G2 TLS RSA SHA256
-          2020 CA1 -&gt; DigiCert Global Root G2
-  trust   trusted
-  <span class="o-act">ACTION</span>  issued for 180 days; any public cert issued
-          from 2027-03-15 lasts at most 100 days, so
-          renewals go from 3 to at least 4 a year
-  <span class="o-act">ACTION</span>  the issuer does not look like an ACME CA, so
-          this host is probably renewed by hand and
-          needs automation</pre>
-      <figcaption>Real output, 10 Dec 2026.</figcaption>
-    </figure>
-  </section>
-
-  <section class="numbers" aria-labelledby="numbers-h">
-    <h2 id="numbers-h">What we found on 5,000 sites</h2>
-    <div class="num-grid">
-      <p><strong>25 to 30%</strong> chain through a CA key Chrome stops trusting, almost all of it Google Trust Services WE1.</p>
-      <p><strong>47%</strong> of the top 2,000 still use certs longer than 100 days, so each one renews more often from March.</p>
-      <p><strong>5</strong> certs today are still valid past the deadline. Every 90 day cert those CAs issue from mid December will be.</p>
+    <div class="sr-only">
+      <p>Monday 08:12: the intranet shows a certificate error because its certificate expired on Sunday, and the help desk gets a ticket. Thirty days earlier, with boottop, the agent renews the certificate on each machine: the key is made on the machine, the certificate is issued, bound to the service and checked live. On one IIS server the check fails, boottop rolls back in two seconds, fixes the binding and serves the new certificate. The same Monday then starts with no error.</p>
     </div>
-    <p class="more"><a href="report.html">Read the report, with method and limits</a></p>
   </section>
 
-  <section class="deploy" aria-labelledby="deploy-h">
-    <div class="deploy-copy">
-      <h2 id="deploy-h">Checked live, or rolled back</h2>
-      <p>Each deploy reads what the box serves now, installs the new cert next to the old one, binds it, then connects and checks the handshake. If the box serves the wrong cert, it rebinds the old one and checks again. Private keys never leave your network.</p>
-    </div>
-    <figure class="steps" data-ui role="img" aria-label="Real deploy log from the Windows test run: read current binding, install certificate and key, bind service, verify live service, all OK.">
-<pre>RDP listener "RDP-Tcp"
-  <span class="o-ok">OK</span>    read current binding     33CBB163...
-  <span class="o-ok">OK</span>    install certificate and key
-  <span class="o-ok">OK</span>    bind service to new certificate
-  <span class="o-ok">OK</span>    verify live service serves it  71153284...
-deployed: true, rolled back: false</pre>
-      <figcaption>From the Windows Server test run on GitHub Actions.</figcaption>
-    </figure>
-  </section>
-
-  <section class="calc" aria-labelledby="calc-h">
-    <h2 id="calc-h">How often you will renew</h2>
-    <p>Pick how long your certs last today and how many machines you copy them to by hand.</p>
-    <form class="calc-form" data-calc>
-      <div class="field">
-        <label for="life">Cert lifetime today</label>
-        <select id="life" name="life">
-          <option value="365">1 year</option>
-          <option value="180">6 months</option>
-          <option value="90">90 days</option>
-        </select>
+  <section class="section check" id="check" aria-labelledby="check-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="check-h">Check any TLS port for what breaks first</h2>
+        <p><code>boottop check</code> tells you which change hits each host. It runs on your machine and sends nothing.</p>
+        <p class="check__install"><code>go install github.com/<wbr>natikchhabra/<wbr>boottop/<wbr>cmd/<wbr>boottop@latest</code></p>
       </div>
-      <div class="field">
-        <label for="boxes">Machines renewed by hand</label>
-        <input id="boxes" name="boxes" type="number" inputmode="numeric" min="1" max="10000" value="20">
+      <div class="check-grid grid">
+        <div class="term frame span-7" data-ui role="img" aria-label="boottop check output for a Remote Desktop host and google.com: both need action">
+<pre class="mono" aria-hidden="true"><span class="k">$</span> boottop check rdp.corvelfreight.com:3389 google.com
+<b>rdp.corvelfreight.com:3389</b>
+  cert    rdp.corvelfreight.com, RSA 2048, 398-day cert, <span class="y">41 days left</span>
+  ACTION  the renewal lasts 200 days at most, 100 from 2027-03-15
+<b>google.com</b>
+  chain   *.google.com -> WE2 (P-256 CA key) -> GTS Root R4
+  <span class="y">ACTION</span>  a renewal from the same CA breaks in Chrome from 2027-03-15
+2 checked: 0 break, <span class="y">2 need action</span>, 0 fine</pre>
       </div>
-      <div class="field">
-        <label for="mins">Minutes per renewal</label>
-        <input id="mins" name="mins" type="number" inputmode="numeric" min="1" max="600" value="20">
-      </div>
-    </form>
-    <table class="calc-out">
-      <thead><tr><th scope="col">Year</th><th scope="col">Max lifetime</th><th scope="col">Renewals</th><th scope="col">Hours of hand work</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">2026</th><td>398 days</td><td data-r="2026">20</td><td data-h="2026">7</td></tr>
-        <tr><th scope="row">2027</th><td>100 days</td><td data-r="2027">80</td><td data-h="2027">27</td></tr>
-        <tr><th scope="row">2029</th><td>47 days</td><td data-r="2029">160</td><td data-h="2029">53</td></tr>
-      </tbody>
-    </table>
-    <p class="fine">Counts at least one renewal per lifetime, the way the 2027 and 2029 caps work. Your CA may renew earlier.</p>
-  </section>
-
-  <section class="cover" aria-labelledby="cover-h">
-    <h2 id="cover-h">What it covers</h2>
-    <div class="cover-cols">
-      <div>
-        <h3>Works today</h3>
-        <ul>
-          <li>Deadline check for any host, RDP on 3389, or exported PEM files</li>
-          <li>Deploy to IIS sites</li>
-          <li>Deploy to Remote Desktop listeners</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Being built</h3>
-        <ul>
-          <li>Java keystores (Tomcat and friends)</li>
-          <li>HAProxy and nginx over SSH</li>
-          <li>Proxmox VE</li>
-          <li>OPNsense</li>
+        <ul class="check-list span-5 start-8">
+          <li><b>Any TLS port</b><span>HTTPS, SMTP, LDAPS, the appliance GUI</span></li>
+          <li><b>RDP on 3389</b><span>the cert Remote Desktop really serves</span></li>
+          <li><b>PEM files</b><span>certs exported from a keystore or a box</span></li>
+          <li><b>Exit codes 0, 1, 2</b><span>fine, needs action, breaks: ready for a script</span></li>
         </ul>
       </div>
     </div>
-    <p>Free and open source under the AGPL. Install with <code>go install github.com/natikchhabra/boottop/cmd/boottop@latest</code></p>
   </section>
 
-  <section class="close" id="join" aria-labelledby="join-h">
-    <h2 id="join-h">Get the first release for your machines</h2>
-    <p>One email when the connectors you name are ready. Nothing else.</p>
-    <form class="join join-full" data-join>
-      <div class="field">
-        <label for="email">Work email</label>
-        <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@company.com">
+
+  <section class="section report" id="report" aria-labelledby="report-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="report-h">We scanned 5,000 popular domains in December 2026</h2>
+        <p>Who gets hit by <a href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">Chrome's P-256 cutoff</a> and the <a href="https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/">100-day cap</a>. Method and code are open.</p>
       </div>
-      <div class="field">
-        <label for="company">Company <span class="opt">(optional)</span></label>
-        <input id="company" name="company" type="text" autocomplete="organization">
+      <div class="scan frame" data-ui role="img" aria-label="Scan results. Chain has a P-256 CA key: 25.5% of the top 2,000 sites, 30.5% of sites 2,001 to 5,000. Certificate issued for more than 100 days: 46.9% of the top 2,000, 18.8% of 2,001 to 5,000.">
+        <div class="scan__in" aria-hidden="true">
+          <p class="scan__q">Chain has a P-256 CA key, which Chrome stops trusting on 15 Mar 2027</p>
+          <p class="scan__row"><span>Top 2,000</span><i style="--v:25.5"></i><b>25.5%</b></p>
+          <p class="scan__row"><span>2,001 to 5,000</span><i style="--v:30.5"></i><b>30.5%</b></p>
+          <p class="scan__q">Certificate issued for more than 100 days</p>
+          <p class="scan__row"><span>Top 2,000</span><i style="--v:46.9"></i><b>46.9%</b></p>
+          <p class="scan__row"><span>2,001 to 5,000</span><i style="--v:18.8"></i><b>18.8%</b></p>
+        </div>
       </div>
-      <div class="field">
-        <label for="devices">Which machines hurt most <span class="opt">(optional)</span></label>
-        <input id="devices" name="devices" type="text" placeholder="RD Gateway, FortiGate, Tomcat">
-      </div>
-      <button type="submit">Join the waitlist</button>
-      <p class="form-note" role="status" aria-live="polite"></p>
-    </form>
+      <a class="btn btn--secondary btn-line" href="report">Read the breakage report</a>
+    </div>
   </section>
 </main>
 
-<footer class="foot">
-  <p class="foot-name">boottop</p>
-  <p>Built by Natik Chhabra. Questions: <a href="mailto:natikchhabra22may@gmail.com">natikchhabra22may@gmail.com</a>. Read the <a href="report.html">December report</a>. Code on <a href="https://github.com/NatikChhabra/Boottop">GitHub</a>.</p>
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Join the waitlist</h2>
+        <p>Free while it is early. One email when the Windows agent is ready, nothing else.</p>
+      </div>
+      <form class="form join" data-waitlist action="mailto:waitlist@boottop.example" method="post" enctype="text/plain" data-endpoint="" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+        <div class="field"><label for="f-email">Work email</label>
+          <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
+          <p class="field__error" id="f-email-err" hidden>Write an email address with an @, like you@company.com.</p></div>
+        <div class="field"><label for="f-company">Company (optional)</label>
+          <input id="f-company" name="company" type="text" autocomplete="organization" aria-describedby="f-company-err">
+          <p class="field__error" id="f-company-err" hidden>Write your company's name, or leave it empty.</p></div>
+        <div class="field"><label for="f-devices">Machines with certificates (optional)</label>
+          <input id="f-devices" name="devices" type="text" inputmode="numeric" autocomplete="off" aria-describedby="f-devices-err">
+          <p class="field__error" id="f-devices-err" hidden>Write a rough number, like 40.</p></div>
+        <input type="hidden" name="page" value="home">
+        <div class="btn-row"><button class="btn btn--primary btn-dip" type="submit">Join the waitlist</button></div>
+        <p class="form__status" role="status" data-form-status></p>
+      </form>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top" aria-label="boottop, back to top"><img src="lockup.svg" alt="boottop" width="118" height="44"></a>
+          <p class="footer__lede">Open-source TLS certificate renewal for the machines that can't renew themselves. AGPL.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#monday">How it works</a></li><li><a href="#check">Free check</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Research</h3><ul><li><a href="report">Breakage report</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/NatikChhabra/boottop">GitHub</a></li><li><a href="https://github.com/NatikChhabra/boottop/blob/main/SECURITY.md">Security</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Contact</h3><ul><li><a href="#contact">Waitlist</a></li><li><a href="https://github.com/NatikChhabra/boottop/issues">Issues</a></li></ul></div>
+      </div>
+      <div class="footer__legal"><span>&copy; 2026 boottop</span></div>
+    </div>
+  </div>
 </footer>
-<script src="app.js" defer></script>
+  <nav class="joinbar" data-joinbar aria-label="Join the waitlist">
+    <div class="wrap joinbar__in">
+      <p class="joinbar__say"><b>boottop</b> renews the certificates ACME can't reach.</p>
+      <form class="form joinbar__form" data-waitlist action="mailto:waitlist@boottop.example" method="post" enctype="text/plain" data-sent="You're on the list. Check your inbox for one confirm link." novalidate>
+        <label class="joinbar__label" for="j-email">Work email</label>
+        <input id="j-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="Work email">
+        <input type="hidden" name="page" value="bar">
+        <button class="btn btn--primary btn-dip" type="submit">Join<span class="hide-sm">&nbsp;the waitlist</span></button>
+        <p class="form__status" role="status" data-form-status></p>
+      </form>
+    </div>
+  </nav>
+
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="stage.js"></script>
+<script type="module" src="join.js"></script>
 </body>
 </html>
