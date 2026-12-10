@@ -20,7 +20,7 @@ if (film) {
   const READ = [0, 2.094, 6.895, 9.188, 12.869, 14.556, 16.951, 18.943, 19.709, 21.65, 22.62, 23.93, 28.033];
   const pillHit = film.querySelector('[data-pill]');
   // the button's box on the 4:5 cut's last frame, as fractions of the picture (measured from the master, padded a little)
-  const PILL = { x: 0.328, y: 0.600, w: 0.493, h: 0.104 };
+  const PILL = { x: 0.258, y: 0.615, w: 0.484, h: 0.110 };
   const placePill = () => {
     if (soundBtn && mode !== 'scrub') { soundBtn.style.left = (video.offsetLeft + video.offsetWidth - 44) + 'px'; soundBtn.style.top = (video.offsetTop + 10) + 'px'; }
     if (!pillHit || mode !== 'inline') return;
@@ -193,7 +193,7 @@ if (film) {
     // the film fills the room edge to edge: cover, but never crop more than ~12% past a full fit
     const aw = stage.clientWidth, ah = stage.clientHeight;
     const contain = Math.min(aw, ah * 16 / 9), cover = Math.max(aw, ah * 16 / 9);
-    film.style.setProperty('--fw', Math.floor(Math.max(320, Math.min(cover, contain * 1.04))) + 'px');
+    film.style.setProperty('--fw', Math.floor(Math.max(320, Math.min(cover, contain))) + 'px');
   };
   const fitBar = () => fit();
   fitBar();
@@ -208,7 +208,8 @@ if (film) {
   wideQ.addEventListener('change', () => { setMode(); fit(); });
   frame.addEventListener('click', (e) => { if (mode === 'scrub' && !begun && !e.target.closest('form,button')) begin(); });
   // the film loads after the page has: the poster is the first paint, the bytes come after
-  const go = () => { setTimeout(start, 150); setTimeout(() => { if (visible && !join.contains(document.activeElement) && !join.querySelector('input[type=email]').value) begin(); }, 3600); };
+  // the first screen keeps the headline and the form until the visitor scrolls or clicks the film
+  const go = () => { setTimeout(start, 150); };
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 
   window.__filmStart = () => { start(); begin(); };

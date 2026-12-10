@@ -103,11 +103,17 @@ for (const [path, input] of [["/", "#f-email"], ["/", "#j-email"], ["/report.htm
   });
 }
 
-test("film: plays on its own on desktop, the email field is there from the first screen", async ({ page }) => {
+test("film: on desktop the first screen keeps the headline and email field until the visitor scrolls, then the film plays", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#h-email")).toBeVisible();
   await expect(page.locator("#h-email")).toBeInViewport();
   await expect(page.locator("[data-film]")).toHaveAttribute("data-mode", "scrub");
+  // no autoplay: after 5 s the first screen is unchanged
+  await page.waitForTimeout(5000);
+  await expect(page.locator("#hero-h")).toBeInViewport();
+  await expect(page.locator("[data-film]")).toHaveClass(/is-intro/);
+  expect(await page.evaluate(() => window.__filmT)).toBeLessThan(0.5);
+  await page.mouse.wheel(0, 200);
   await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(2);
   // the hero form waits for the end card, so keyboard users don't tab into an invisible form
   expect(await page.locator(".film__join").evaluate((f) => f.inert)).toBe(true);
@@ -115,6 +121,7 @@ test("film: plays on its own on desktop, the email field is there from the first
 
 test("film: scrolling moves it along faster than real time", async ({ page }) => {
   await page.goto("/");
+  await page.mouse.wheel(0, 60);
   await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(0.5);
   const t0 = await page.evaluate(() => window.__filmT);
   const w0 = Date.now();
@@ -128,9 +135,9 @@ test("film: scrolling moves it along faster than real time", async ({ page }) =>
 test("film: the end card puts the real form on the film's own button, and it signs up (mocked endpoint)", async ({ page }) => {
   const hits = await mockEndpoint(page);
   await page.goto("/");
-  await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(0.2);
   // scroll begins the film; then jump near its end card
   await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => window.__filmT), { timeout: 10000 }).toBeGreaterThan(0.2);
   await page.evaluate(() => { const v = document.querySelector("[data-video]"); v.currentTime = 26; v.play(); });
   await expect(page.locator("[data-film]")).toHaveClass(/is-cta/, { timeout: 8000 });
   await expect(page.locator("#h-email")).toBeVisible();
