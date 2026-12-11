@@ -32,7 +32,7 @@ Usage:
 
 Commands:
   check     list which hosts or PEM files break or need action, and when
-  deploy    put a certificate on IIS, RDS, a Java keystore, nginx or HAProxy, prove it is served, roll back if not
+  deploy    put a certificate on IIS, RDS, a Java keystore, nginx, HAProxy, Proxmox or OPNsense, prove it is served, roll back if not
   version   print version, commit and build date
 
 Examples:

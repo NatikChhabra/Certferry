@@ -179,6 +179,9 @@ jobs:
           check ./internal/winconn 60
           check ./internal/javaconn 70
           check ./internal/sshconn 70
+          check ./internal/pveconn 70
+          check ./internal/opnconn 70
+          check ./internal/pinned 0
 
   # The built binary on Linux against a real nginx in Docker: a good cert, an expired one, a dead port.
   linux-integration:

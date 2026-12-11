@@ -14,6 +14,7 @@ import (
 
 	"github.com/natikchhabra/boottop/internal/deploy"
 	"github.com/natikchhabra/boottop/internal/javaconn"
+	"github.com/natikchhabra/boottop/internal/opnconn"
 	"github.com/natikchhabra/boottop/internal/pveconn"
 	"github.com/natikchhabra/boottop/internal/sshconn"
 	"github.com/natikchhabra/boottop/internal/winconn"
@@ -26,6 +27,7 @@ const deploySynopsis = `Usage:
   boottop deploy nginx -cert fullchain.pem -key privkey.pem -ssh user@host[:22] -ssh-key id_ed25519 -dir /etc/nginx/boottop [-probe host:443]
   boottop deploy haproxy -cert fullchain.pem -key privkey.pem -ssh user@host[:22] -ssh-key id_ed25519 -dir /etc/haproxy/certs [-probe host:443]
   boottop deploy proxmox -cert fullchain.pem -key privkey.pem -api host:8006 -node pve1 -fingerprint AA:BB:... [-prev-cert old.pem -prev-key old.key]
+  boottop deploy opnsense -cert fullchain.pem -key privkey.pem -api host:443 -uuid <cert-entry-uuid> -fingerprint AA:BB:...
 `
 
 const deployIntro = `Run it on the server itself: as an administrator for iis and rds, as a user that
@@ -43,6 +45,11 @@ from BOOTTOP_PVE_TOKEN. -fingerprint is the node's current SHA-256 fingerprint (
 Node, Certificates); the API is never trusted without it. Proxmox does not return the old
 key, so a node with a custom certificate needs -prev-cert/-prev-key to be rolled back; a node
 on its built-in certificate rolls back by removing the custom one.
+
+opnsense: OPNsense cannot pick the GUI certificate by API. Select one certificate entry for the
+GUI once (System, Settings, Administration), give its uuid as -uuid; boottop rewrites that
+entry in place and restarts the GUI. Key and secret come from BOOTTOP_OPNSENSE_KEY and
+BOOTTOP_OPNSENSE_SECRET. EXPERIMENTAL: not yet confirmed on a real OPNsense.
 
 nginx, haproxy: runs from your machine over SSH (key file only, host key must be in
 known_hosts). Point your config at <dir>/boottop-live.crt and .key (haproxy:
@@ -75,7 +82,7 @@ const deployOverview = `boottop deploy: put a certificate on a service, prove it
 
 ` + deploySynopsis + `
 ` + deployIntro + `
-Run "boottop deploy iis --help", "... rds --help", "... java --help", "... nginx --help", "... haproxy --help" or "... proxmox --help" for the flags.
+Run "boottop deploy iis --help", "... rds --help", "... java --help", "... nginx --help", "... haproxy --help" or "... proxmox --help" or "... opnsense --help" for the flags.
 
 ` + deployTail
 
@@ -88,7 +95,7 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 		}
 	}
 	if len(args) == 0 || !isKind(args[0]) {
-		msg := "boottop deploy: say what to deploy to: iis, rds, java, nginx, haproxy or proxmox"
+		msg := "boottop deploy: say what to deploy to: iis, rds, java, nginx, haproxy, proxmox or opnsense"
 		if len(args) > 0 {
 			msg = fmt.Sprintf("boottop deploy: unknown target %q", args[0])
 			if s := nearest(args[0], kinds); s != "" {
@@ -122,6 +129,7 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 	fingerprint := fs.String("fingerprint", "", "proxmox: SHA-256 fingerprint of the node's current API certificate")
 	prevCert := fs.String("prev-cert", "", "proxmox: current custom certificate PEM, to roll back to")
 	prevKey := fs.String("prev-key", "", "proxmox: its key PEM")
+	uuid := fs.String("uuid", "", "opnsense: uuid of the certificate entry the web GUI uses")
 	legacy := fs.Bool("legacy-pkcs12", false, "java: write 3DES PKCS12 for Java 8")
 	sni := fs.String("sni", "", "iis, java: server name to send when checking (iis default: -host)")
 	attempts := fs.Int("attempts", 10, "checks after the bind before rolling back")
@@ -133,7 +141,8 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 	if *certPath == "" || *keyPath == "" || (kind == "iis" && *site == "") ||
 		(kind == "java" && (*keystore == "" || *restart == "" || *probe == "")) ||
 		(isRemote(kind) && (*sshTo == "" || *sshKey == "" || *dir == "")) ||
-		(kind == "proxmox" && (*api == "" || *node == "" || *fingerprint == "")) {
+		(kind == "proxmox" && (*api == "" || *node == "" || *fingerprint == "")) ||
+		(kind == "opnsense" && (*api == "" || *uuid == "" || *fingerprint == "")) {
 		need := "-cert and -key"
 		if kind == "iis" {
 			need += " and -site"
@@ -146,6 +155,9 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 		}
 		if kind == "proxmox" {
 			need += ", -api, -node and -fingerprint"
+		}
+		if kind == "opnsense" {
+			need += ", -api, -uuid and -fingerprint"
 		}
 		say(stderr, "boottop deploy %s: %s required\n\n%s\nRun \"boottop deploy %s --help\" for all flags.\n", kind, need, deploySynopsis, kind)
 		return exitUsage
@@ -181,6 +193,13 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 			n.Prev = pm
 		}
 		t = n
+	case "opnsense":
+		key, secret := os.Getenv(opnconn.KeyEnv), os.Getenv(opnconn.SecretEnv)
+		if key == "" || secret == "" {
+			say(stderr, "boottop deploy opnsense: set %s and %s\n", opnconn.KeyEnv, opnconn.SecretEnv)
+			return 1
+		}
+		t = &opnconn.Firewall{API: *api, Key: key, Secret: secret, UUID: *uuid, Fingerprint: *fingerprint, ProbeSNI: *sni}
 	case "nginx", "haproxy":
 		var err error
 		t, err = remoteTarget(kind, *sshTo, *sshKey, *knownHosts, *dir, *testCmd, *reload, *probe, *sni)
@@ -255,7 +274,7 @@ func printReport(w io.Writer, r deploy.Report) error {
 	return err
 }
 
-var kinds = []string{"iis", "rds", "java", "nginx", "haproxy", "proxmox"}
+var kinds = []string{"iis", "rds", "java", "nginx", "haproxy", "proxmox", "opnsense"}
 
 func isKind(k string) bool {
 	for _, x := range kinds {

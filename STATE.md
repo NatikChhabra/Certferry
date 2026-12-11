@@ -55,7 +55,11 @@ Updated 11 Dec 2026. Name locked: boottop. Repo public, README says early. Nothi
 - Probe: node:8006.
 - Integration test: needs a Proxmox VM; first check nested virtualisation on GitHub runners, else a recorded API fake plus a manual test on a real node.
 
-## 5. OPNsense
+## 5. OPNsense: built, EXPERIMENTAL (`internal/opnconn`, `deploy opnsense`)
+- Finding: OPNsense has no API call to pick the GUI certificate (forum topic 43138). So the operator selects one certificate entry for the GUI once; boottop rewrites it with `/api/trust/cert/set/<uuid>` and restarts via `/api/core/service/restart/webgui`; the old content comes from `/api/trust/cert/get/<uuid>` and is written back on rollback. Refuses to start if `get` does not return the private key.
+- Tested against a fake API only. Endpoint payloads are from forum reports, NOT confirmed on a real box: a manual test on a real OPNsense is required before the connector is advertised.
+
+## 5 (original spec)
 - API key + secret from env. Endpoints to confirm against the current release before coding: trust/cert import (`/api/trust/cert/add`), then set the web GUI cert (system settings), then restart the GUI (`/api/core/service/restart/webgui` or equivalent). Verify each on a real OPNsense VM first and write the confirmed endpoints here.
 - Old cert stays in the trust store; rollback = point the GUI back at its refid.
 - Probe: firewall:443 (or the configured GUI port).

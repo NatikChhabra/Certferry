@@ -10,7 +10,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
@@ -18,14 +17,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/natikchhabra/boottop/internal/deploy"
+	"github.com/natikchhabra/boottop/internal/pinned"
 )
 
 // TokenEnv holds "user@realm!tokenid=secret".
@@ -47,56 +45,12 @@ type Node struct {
 	prevPEM bool   // a custom cert was in place
 }
 
-func normFP(s string) string {
-	return strings.ToLower(strings.NewReplacer(":", "", " ", "").Replace(s))
-}
-
-// client returns an HTTP client that only talks to the pinned certificate.
-// It reads the certificate the node serves now, accepts it only when its
-// SHA-256 is one of the pinned fingerprints, and then verifies the real
-// connection against exactly that certificate. The token is therefore never
-// sent to a server that cannot prove it holds a pinned key.
 func (n *Node) client(ctx context.Context) (*http.Client, error) {
-	c, err := deploy.Served(ctx, deploy.Probe{Addr: n.API}, nil)
-	if err != nil {
-		return nil, err
-	}
-	s := sha256.Sum256(c.Raw)
-	n.mu.Lock()
-	ok := n.allowed[hex.EncodeToString(s[:])]
-	n.mu.Unlock()
-	if !ok {
-		return nil, fmt.Errorf("API certificate %x is not the pinned one", s[:])
-	}
-	host, _, err := net.SplitHostPort(n.API)
-	if err != nil {
-		return nil, err
-	}
-	name := host
-	if net.ParseIP(host) == nil || !hasIP(c, host) {
-		switch {
-		case len(c.DNSNames) > 0:
-			name = c.DNSNames[0]
-		case c.Subject.CommonName != "":
-			name = c.Subject.CommonName
-		default:
-			return nil, errors.New("pinned certificate names no host")
-		}
-	}
-	pool := x509.NewCertPool()
-	pool.AddCert(c)
-	tr := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: name, MinVersion: tls.VersionTLS12}, DisableKeepAlives: true}
-	return &http.Client{Transport: tr, Timeout: 30 * time.Second}, nil
-}
-
-func hasIP(c *x509.Certificate, host string) bool {
-	ip := net.ParseIP(host)
-	for _, x := range c.IPAddresses {
-		if x.Equal(ip) {
-			return true
-		}
-	}
-	return false
+	return pinned.Client(ctx, n.API, func(fp string) bool {
+		n.mu.Lock()
+		defer n.mu.Unlock()
+		return n.allowed[fp]
+	})
 }
 
 func (n *Node) allow(fp string) {
@@ -105,7 +59,7 @@ func (n *Node) allow(fp string) {
 	if n.allowed == nil {
 		n.allowed = map[string]bool{}
 	}
-	n.allowed[normFP(fp)] = true
+	n.allowed[pinned.Norm(fp)] = true
 }
 
 func (n *Node) do(ctx context.Context, method, path string, form url.Values, out any) error {
