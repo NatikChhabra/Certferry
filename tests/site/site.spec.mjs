@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const path of ["/", "/report.html", "/privacy.html"]) {
-  test(`${path}: loads clean`, async ({ page }) => {
+test(`${path}: loads clean`, async ({ page }) => {
     const errors = [];
     const failed = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -209,3 +209,10 @@ for (const [name, vp] of [["desktop", { width: 1280, height: 800 }], ["phone", {
     await ctx.close();
   });
 }
+
+test("free check offers the signed Windows build", async ({ page }) => {
+  await page.goto("/");
+  const dl = page.locator(".check__dl a.btn");
+  await expect(dl).toHaveText("Download for Windows");
+  await expect(dl).toHaveAttribute("href", /^https:\/\/github\.com\/NatikChhabra\/boottop\/releases\/download\/v\d+\.\d+\.\d+\/boottop_\d+\.\d+\.\d+_windows_amd64\.zip$/);
+});
