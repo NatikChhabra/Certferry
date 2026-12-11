@@ -14,6 +14,7 @@ import (
 
 	"github.com/natikchhabra/boottop/internal/deploy"
 	"github.com/natikchhabra/boottop/internal/javaconn"
+	"github.com/natikchhabra/boottop/internal/pveconn"
 	"github.com/natikchhabra/boottop/internal/sshconn"
 	"github.com/natikchhabra/boottop/internal/winconn"
 )
@@ -24,6 +25,7 @@ const deploySynopsis = `Usage:
   boottop deploy java -cert fullchain.pem -key privkey.pem -keystore keystore.p12 -restart "systemctl restart tomcat" -probe host:8443 [-alias tomcat]
   boottop deploy nginx -cert fullchain.pem -key privkey.pem -ssh user@host[:22] -ssh-key id_ed25519 -dir /etc/nginx/boottop [-probe host:443]
   boottop deploy haproxy -cert fullchain.pem -key privkey.pem -ssh user@host[:22] -ssh-key id_ed25519 -dir /etc/haproxy/certs [-probe host:443]
+  boottop deploy proxmox -cert fullchain.pem -key privkey.pem -api host:8006 -node pve1 -fingerprint AA:BB:... [-prev-cert old.pem -prev-key old.key]
 `
 
 const deployIntro = `Run it on the server itself: as an administrator for iis and rds, as a user that
@@ -35,6 +37,12 @@ java: the keystore password comes from the environment variable BOOTTOP_STORE_PA
 never a flag. The keystore must be PKCS12 with one key entry. The new keystore is
 written next to the old one as <keystore>.boottop-<thumbprint>; the old one is kept.
 -restart is run directly, not through a shell.
+
+proxmox: runs from your machine against the API. The token ("user@realm!id=secret") comes
+from BOOTTOP_PVE_TOKEN. -fingerprint is the node's current SHA-256 fingerprint (Proxmox UI,
+Node, Certificates); the API is never trusted without it. Proxmox does not return the old
+key, so a node with a custom certificate needs -prev-cert/-prev-key to be rolled back; a node
+on its built-in certificate rolls back by removing the custom one.
 
 nginx, haproxy: runs from your machine over SSH (key file only, host key must be in
 known_hosts). Point your config at <dir>/boottop-live.crt and .key (haproxy:
@@ -67,7 +75,7 @@ const deployOverview = `boottop deploy: put a certificate on a service, prove it
 
 ` + deploySynopsis + `
 ` + deployIntro + `
-Run "boottop deploy iis --help", "... rds --help", "... java --help", "... nginx --help" or "... haproxy --help" for the flags.
+Run "boottop deploy iis --help", "... rds --help", "... java --help", "... nginx --help", "... haproxy --help" or "... proxmox --help" for the flags.
 
 ` + deployTail
 
@@ -80,7 +88,7 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 		}
 	}
 	if len(args) == 0 || !isKind(args[0]) {
-		msg := "boottop deploy: say what to deploy to: iis, rds, java, nginx or haproxy"
+		msg := "boottop deploy: say what to deploy to: iis, rds, java, nginx, haproxy or proxmox"
 		if len(args) > 0 {
 			msg = fmt.Sprintf("boottop deploy: unknown target %q", args[0])
 			if s := nearest(args[0], kinds); s != "" {
@@ -109,6 +117,11 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 	dir := fs.String("dir", "", "nginx, haproxy: remote directory for the certificate files")
 	testCmd := fs.String("test", "", "nginx, haproxy: remote config test (default: nginx -t / haproxy -c -f /etc/haproxy/haproxy.cfg)")
 	reload := fs.String("reload", "", "nginx, haproxy: remote reload command (default: systemctl reload <server>)")
+	api := fs.String("api", "", "proxmox: host:8006")
+	node := fs.String("node", "", "proxmox: node name")
+	fingerprint := fs.String("fingerprint", "", "proxmox: SHA-256 fingerprint of the node's current API certificate")
+	prevCert := fs.String("prev-cert", "", "proxmox: current custom certificate PEM, to roll back to")
+	prevKey := fs.String("prev-key", "", "proxmox: its key PEM")
 	legacy := fs.Bool("legacy-pkcs12", false, "java: write 3DES PKCS12 for Java 8")
 	sni := fs.String("sni", "", "iis, java: server name to send when checking (iis default: -host)")
 	attempts := fs.Int("attempts", 10, "checks after the bind before rolling back")
@@ -119,7 +132,8 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 	}
 	if *certPath == "" || *keyPath == "" || (kind == "iis" && *site == "") ||
 		(kind == "java" && (*keystore == "" || *restart == "" || *probe == "")) ||
-		(isRemote(kind) && (*sshTo == "" || *sshKey == "" || *dir == "")) {
+		(isRemote(kind) && (*sshTo == "" || *sshKey == "" || *dir == "")) ||
+		(kind == "proxmox" && (*api == "" || *node == "" || *fingerprint == "")) {
 		need := "-cert and -key"
 		if kind == "iis" {
 			need += " and -site"
@@ -129,6 +143,9 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 		}
 		if isRemote(kind) {
 			need += ", -ssh, -ssh-key and -dir"
+		}
+		if kind == "proxmox" {
+			need += ", -api, -node and -fingerprint"
 		}
 		say(stderr, "boottop deploy %s: %s required\n\n%s\nRun \"boottop deploy %s --help\" for all flags.\n", kind, need, deploySynopsis, kind)
 		return exitUsage
@@ -144,6 +161,26 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 		t = winconn.IIS{PS: ps, Site: *site, Port: *port, Host: *host, ProbeTo: *probe, ProbeSNI: *sni}
 	case "rds":
 		t = winconn.RDS{PS: ps, Listener: *listener, ProbeTo: *probe}
+	case "proxmox":
+		tok := os.Getenv(pveconn.TokenEnv)
+		if tok == "" {
+			say(stderr, "boottop deploy proxmox: set %s to the API token (user@realm!id=secret)\n", pveconn.TokenEnv)
+			return 1
+		}
+		n := &pveconn.Node{API: *api, Name: *node, Token: tok, Fingerprint: *fingerprint, ProbeSNI: *sni}
+		if (*prevCert == "") != (*prevKey == "") {
+			say(stderr, "boottop deploy proxmox: give both -prev-cert and -prev-key, or neither\n")
+			return exitUsage
+		}
+		if *prevCert != "" {
+			pm, perr := deploy.LoadPEM(*prevCert, *prevKey)
+			if perr != nil {
+				say(stderr, "boottop deploy proxmox: previous certificate: %v\n", perr)
+				return 1
+			}
+			n.Prev = pm
+		}
+		t = n
 	case "nginx", "haproxy":
 		var err error
 		t, err = remoteTarget(kind, *sshTo, *sshKey, *knownHosts, *dir, *testCmd, *reload, *probe, *sni)
@@ -218,7 +255,7 @@ func printReport(w io.Writer, r deploy.Report) error {
 	return err
 }
 
-var kinds = []string{"iis", "rds", "java", "nginx", "haproxy"}
+var kinds = []string{"iis", "rds", "java", "nginx", "haproxy", "proxmox"}
 
 func isKind(k string) bool {
 	for _, x := range kinds {

@@ -45,7 +45,10 @@ Updated 11 Dec 2026. Name locked: boottop. Repo public, README says early. Nothi
 - Current: read the symlink target and the cert it points to.
 - Integration test: nginx and HAProxy containers with sshd on the Linux runner.
 
-## 4. Proxmox VE
+## 4. Proxmox VE: built (`internal/pveconn`, `deploy proxmox`)
+- Tested against a fake API only (pinned fingerprint, token, forced rollback both ways). No real Proxmox yet: nested virt on runners is unproven, so a manual test on a real node is still owed before v0.1 is announced. Install refuses a node with a custom cert unless `-prev-cert/-prev-key` are given.
+
+## 4 (original spec)
 - API token auth (`PVEAPIToken=user@realm!id=secret` from env), TLS to the API pinned to the current node cert fingerprint given by the user (Proxmox uses a self-signed cert by default).
 - Current: `GET /nodes/{node}/certificates/info`, find `pveproxy-ssl.pem`.
 - Install + Bind: `POST /nodes/{node}/certificates/custom` with `certificates`, `key`, `force=1`, `restart=1`. Proxmox keeps no old copy, so Current saves the old PEM chain first; rollback re-uploads it. The old KEY cannot be read over the API, so rollback for Proxmox needs the previous key supplied, or falls back to `DELETE /nodes/{node}/certificates/custom` (back to the self-signed cert). Report that plainly.

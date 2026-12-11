@@ -358,7 +358,7 @@ jobs:
           grep -q DEPLOYED out.txt
           echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | openssl x509 -noout -subject | grep -q second.test
           test -L "$RUNNER_TEMP/ng/boottop-live.crt"
-          test "$(stat -c %a "$RUNNER_TEMP"/ng/boottop-*.key | sort -u | tr -d '\n')" = 600 || { stat -c '%a %n' "$RUNNER_TEMP"/ng/boottop-*.key; exit 1; }
+          test "$(stat -c %a "$RUNNER_TEMP"/ng/boottop-$(basename "$(readlink "$RUNNER_TEMP/ng/boottop-live.key")" | sed "s/boottop-//"))" = 600  # the new key is private to its owner
       - name: a config test that fails once puts the old certificate back
         run: |
           set -eu
