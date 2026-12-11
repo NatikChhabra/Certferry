@@ -69,7 +69,7 @@ func newFake(t *testing.T, custom bool) (*fakePVE, *Node) {
 	auth := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Header.Get("Authorization") != "PVEAPIToken=root@pam!bt=sekret" {
-				http.Error(w, "no", 401)
+				http.Error(w, "no", http.StatusUnauthorized)
 				return
 			}
 			h(w, r)
@@ -91,11 +91,11 @@ func newFake(t *testing.T, custom bool) (*fakePVE, *Node) {
 		case "POST":
 			_ = r.ParseForm()
 			if r.Form.Get("force") != "1" || r.Form.Get("restart") != "1" || !strings.Contains(r.Form.Get("key"), "PRIVATE KEY") {
-				http.Error(w, "bad form", 400)
+				http.Error(w, "bad form", http.StatusBadRequest)
 				return
 			}
 			if f.failNow {
-				http.Error(w, "boom", 500)
+				http.Error(w, "boom", http.StatusInternalServerError)
 				return
 			}
 			f.posts = append(f.posts, r.Form.Get("certificates"))

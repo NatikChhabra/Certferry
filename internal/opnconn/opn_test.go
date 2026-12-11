@@ -57,7 +57,7 @@ func newFake(t *testing.T) (*fake, *Firewall) {
 	auth := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if u, p, ok := r.BasicAuth(); !ok || u != "k" || p != "s" {
-				http.Error(w, "no", 401)
+				http.Error(w, "no", http.StatusUnauthorized)
 				return
 			}
 			h(w, r)
@@ -78,7 +78,7 @@ func newFake(t *testing.T) (*fake, *Firewall) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		if b.Cert.Descr != "gui" || b.Cert.PrvPayload == "" {
-			http.Error(w, "bad", 400)
+			http.Error(w, "bad", http.StatusBadRequest)
 			return
 		}
 		if m := f.known[b.Cert.CrtPayload]; m != nil {

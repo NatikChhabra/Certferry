@@ -359,7 +359,7 @@ func TestRealKeytoolEndToEnd(t *testing.T) {
 type realThenFake struct{ fake *recExec }
 
 func (r *realThenFake) Run(ctx context.Context, env []string, name string, args ...string) ([]byte, error) {
-	if strings.HasSuffix(name, "keytool") {
+	if strings.HasSuffix(strings.TrimSuffix(strings.ToLower(name), ".exe"), "keytool") {
 		return OSExec{}.Run(ctx, env, name, args...)
 	}
 	return r.fake.Run(ctx, env, name, args...)
