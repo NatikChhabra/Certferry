@@ -63,15 +63,26 @@ func newFake(t *testing.T) (*fake, *Firewall) {
 			h(w, r)
 		}
 	}
-	mux.HandleFunc("/api/trust/cert/get/U1", auth(func(w http.ResponseWriter, r *http.Request) {
-		f.mu.Lock()
-		defer f.mu.Unlock()
-		prv := ""
-		if f.prvOut {
-			prv = "KEYTEXT:" + pemCert(f.entry)
-		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"cert": map[string]string{"crt_payload": pemCert(f.entry), "prv_payload": prv, "descr": "gui"}})
-	}))
+	gen := func(kind string) http.HandlerFunc {
+		return auth(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != "POST" {
+				http.Error(w, "post only", http.StatusMethodNotAllowed)
+				return
+			}
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			p := pemCert(f.entry)
+			if kind == "prv" {
+				p = "KEYTEXT:" + pemCert(f.entry)
+				if !f.prvOut {
+					p = ""
+				}
+			}
+			_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok", "payload": p, "descr": "gui"})
+		})
+	}
+	mux.HandleFunc("/api/trust/cert/generate_file/U1/crt", gen("crt"))
+	mux.HandleFunc("/api/trust/cert/generate_file/U1/prv", gen("prv"))
 	mux.HandleFunc("/api/trust/cert/set/U1", auth(func(w http.ResponseWriter, r *http.Request) {
 		var b certBody
 		_ = json.NewDecoder(r.Body).Decode(&b)

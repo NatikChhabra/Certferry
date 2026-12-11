@@ -46,7 +46,7 @@ Updated 11 Dec 2026. Name locked: boottop. Repo public, README says early. Nothi
 - Integration test: nginx and HAProxy containers with sshd on the Linux runner.
 
 ## 4. Proxmox VE: built (`internal/pveconn`, `deploy proxmox`)
-- Tested against a fake API only (pinned fingerprint, token, forced rollback both ways). No real Proxmox yet: nested virt on runners is unproven, so a manual test on a real node is still owed before v0.1 is announced. Install refuses a node with a custom cert unless `-prev-cert/-prev-key` are given.
+- 11 Dec: endpoints, parameters and the `info` fields (filename, pem) checked against pve-manager `PVE/API2/Certificates.pm` source. Tested against a fake API (pinned fingerprint, token, forced rollback both ways). Not run on a live node. Install refuses a node with a custom cert unless `-prev-cert/-prev-key` are given.
 
 ## 4 (original spec)
 - API token auth (`PVEAPIToken=user@realm!id=secret` from env), TLS to the API pinned to the current node cert fingerprint given by the user (Proxmox uses a self-signed cert by default).
@@ -55,9 +55,9 @@ Updated 11 Dec 2026. Name locked: boottop. Repo public, README says early. Nothi
 - Probe: node:8006.
 - Integration test: needs a Proxmox VM; first check nested virtualisation on GitHub runners, else a recorded API fake plus a manual test on a real node.
 
-## 5. OPNsense: built, EXPERIMENTAL (`internal/opnconn`, `deploy opnsense`)
-- Finding: OPNsense has no API call to pick the GUI certificate (forum topic 43138). So the operator selects one certificate entry for the GUI once; boottop rewrites it with `/api/trust/cert/set/<uuid>` and restarts via `/api/core/service/restart/webgui`; the old content comes from `/api/trust/cert/get/<uuid>` and is written back on rollback. Refuses to start if `get` does not return the private key.
-- Tested against a fake API only. Endpoint payloads are from forum reports, NOT confirmed on a real box: a manual test on a real OPNsense is required before the connector is advertised.
+## 5. OPNsense: built (`internal/opnconn`, `deploy opnsense`)
+- No API call picks the GUI certificate (forum topic 43138), so the operator selects one certificate entry for the GUI once; boottop rewrites it with `POST /api/trust/cert/set/<uuid>` (body `{"cert":{action:"import",descr,cert_type,private_key_location,crt_payload,prv_payload,csr_payload}}`) and restarts with `POST /api/core/service/restart/webgui`. The old content is read with `POST /api/trust/cert/generate_file/<uuid>/crt` and `/prv`. Refuses to start if the key does not come back. A 200 with `result: failed` or `validations` counts as failure.
+- 11 Dec: every endpoint and field name checked against the OPNsense core source (Trust CertController + Cert.xml, Core ServiceController, webgui.inc). Tested against a fake API. NOT run on a live OPNsense: no CI VM, the home server cannot host one (Windows Home, 1.2 GB RAM free). Label stays "checked against source, not run live".
 
 ## 5 (original spec)
 - API key + secret from env. Endpoints to confirm against the current release before coding: trust/cert import (`/api/trust/cert/add`), then set the web GUI cert (system settings), then restart the GUI (`/api/core/service/restart/webgui` or equivalent). Verify each on a real OPNsense VM first and write the confirmed endpoints here.
