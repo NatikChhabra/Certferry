@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write      # keyless Sigstore signing for the provenance attestation
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,3 +47,37 @@ jobs:
           /tmp/boottop version | tee /tmp/v.txt
           grep -q "${GITHUB_REF_NAME#v}" /tmp/v.txt
           (cd dist && sha256sum -c --ignore-missing checksums.txt)
+      - name: sign build provenance for every archive and the Windows exe
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/boottop_windows_amd64*/boottop.exe
+  windows-smoke:
+    # The Windows build is the one most people will download: run the real exe from the draft before anyone publishes it.
+    needs: goreleaser
+    timeout-minutes: 15
+    runs-on: windows-latest
+    permissions:
+      contents: write   # needed to read a draft release
+    steps:
+      - name: download the Windows zip from the draft and run it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release download $env:TAG -R $env:REPO --pattern '*windows_amd64.zip' --pattern 'checksums.txt' -D dl
+          $zip = Get-ChildItem dl -Filter '*windows_amd64.zip' | Select-Object -First 1
+          $want = (Select-String -Path dl/checksums.txt -Pattern $zip.Name).Line.Split(' ')[0]
+          $got = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower()
+          if ($want -ne $got) { throw "checksum mismatch for $($zip.Name)" }
+          Expand-Archive $zip.FullName -DestinationPath bt
+          $v = & bt/boottop.exe version
+          $v
+          if ($v -notmatch [regex]::Escape($env:TAG.TrimStart('v'))) { throw "version does not match the tag" }
+          & bt/boottop.exe check example.com
+          if ($LASTEXITCODE -gt 2) { throw "check exited $LASTEXITCODE" }
+          exit 0
