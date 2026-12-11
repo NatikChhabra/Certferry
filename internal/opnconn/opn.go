@@ -98,6 +98,14 @@ func (f *Firewall) do(ctx context.Context, method, path string, body any, out an
 	if out != nil {
 		return json.Unmarshal(b, out)
 	}
+	// OPNsense answers 200 with {"result":"failed","validations":{...}} for a rejected write.
+	var r struct {
+		Result      string         `json:"result"`
+		Validations map[string]any `json:"validations"`
+	}
+	if json.Unmarshal(b, &r) == nil && (strings.EqualFold(r.Result, "failed") || len(r.Validations) > 0) {
+		return fmt.Errorf("opnsense %s %s rejected: %s", method, path, strings.TrimSpace(string(b)))
+	}
 	return nil
 }
 

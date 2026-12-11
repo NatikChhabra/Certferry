@@ -59,7 +59,15 @@ func Client(ctx context.Context, addr string, allowed func(fp string) bool) (*ht
 	}
 	pool := x509.NewCertPool()
 	pool.AddCert(c)
-	tr := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: name, MinVersion: tls.VersionTLS12}, DisableKeepAlives: true}
+	cfg := &tls.Config{RootCAs: pool, ServerName: name, MinVersion: tls.VersionTLS12}
+	// A pinned certificate is trusted by fingerprint even when it has expired:
+	// renewing an expired certificate is the job. Validity is checked as of a
+	// moment inside the certificate's own life.
+	if now := time.Now(); now.Before(c.NotBefore) || now.After(c.NotAfter) {
+		at := c.NotBefore.Add(time.Second)
+		cfg.Time = func() time.Time { return at }
+	}
+	tr := &http.Transport{TLSClientConfig: cfg, DisableKeepAlives: true}
 	return &http.Client{Transport: tr, Timeout: 30 * time.Second}, nil
 }
 

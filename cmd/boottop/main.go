@@ -25,7 +25,7 @@ const (
 	exitUsage = 64 // bad command, flag or missing argument; documented in --help and the README
 )
 
-const topHelp = `boottop: find certificates that break at the 2027 and 2029 changes, and deploy new ones on Windows and Java servers
+const topHelp = `boottop: find certificates that break at the 2027 and 2029 changes, and deploy new ones on servers and appliances
 
 Usage:
   boottop <command> [flags]

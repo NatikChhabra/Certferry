@@ -167,17 +167,26 @@ func (t *Target) Bind(ctx context.Context, thumb string) error {
 	if err := t.adopt(ctx); err != nil {
 		return fmt.Errorf("keep the existing live files: %w", err)
 	}
-	prev, _ := t.Current(ctx)
-	if err := t.switchTo(ctx, thumb); err != nil {
+	prev, err := t.Current(ctx)
+	if err != nil {
+		return fmt.Errorf("read the live certificate before switching: %w", err)
+	}
+	undo := func() {
 		if prev != "" {
 			_ = t.switchTo(ctx, prev)
+			return
 		}
+		// First deploy: nothing to go back to, so take the new links away.
+		for _, ext := range t.exts() {
+			_, _ = t.R.Run(ctx, "rm -f "+quote(t.live(ext)), nil)
+		}
+	}
+	if err := t.switchTo(ctx, thumb); err != nil {
+		undo()
 		return err
 	}
 	if out, err := t.R.Run(ctx, t.TestCmd, nil); err != nil {
-		if prev != "" {
-			_ = t.switchTo(ctx, prev)
-		}
+		undo()
 		return fmt.Errorf("config test failed, links put back, nothing reloaded: %w (%s)", err, tail(out))
 	}
 	if _, err := t.R.Run(ctx, t.Reload, nil); err != nil {

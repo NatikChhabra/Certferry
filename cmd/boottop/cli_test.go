@@ -146,3 +146,17 @@ func TestDeployUnreadableCertIsExit1(t *testing.T) {
 		t.Fatalf("code %d err %q", code, errs)
 	}
 }
+
+func TestSplitArgs(t *testing.T) {
+	got, err := splitArgs(`powershell -Command "Restart-Service Tomcat10" 'a b'  c`)
+	want := []string{"powershell", "-Command", "Restart-Service Tomcat10", "a b", "c"}
+	if err != nil || strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("%q %v", got, err)
+	}
+	if _, err := splitArgs(`a "b`); err == nil {
+		t.Fatal("unbalanced quote accepted")
+	}
+	if g, _ := splitArgs(`  `); len(g) != 0 {
+		t.Fatalf("%q", g)
+	}
+}

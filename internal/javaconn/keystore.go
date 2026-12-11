@@ -211,7 +211,7 @@ func (k *Keystore) Bind(ctx context.Context, want string) error {
 		if ok {
 			mode, owner = lst.Mode().Perm(), lst
 		}
-		stage := k.Path + ".boottop-swap"
+		stage := fmt.Sprintf("%s.boottop-swap-%d", k.Path, os.Getpid())
 		if err := writeNew(stage, cb, mode, owner); err != nil {
 			return err
 		}

@@ -38,7 +38,7 @@ binding is restored and checked.
 java: the keystore password comes from the environment variable BOOTTOP_STORE_PASS,
 never a flag. The keystore must be PKCS12 with one key entry. The new keystore is
 written next to the old one as <keystore>.boottop-<thumbprint>; the old one is kept.
--restart is run directly, not through a shell.
+-restart is run directly, not through a shell; quotes group words ("C:\\Program Files\\x.bat").
 
 proxmox: runs from your machine against the API. The token ("user@realm!id=secret") comes
 from BOOTTOP_PVE_TOKEN. -fingerprint is the node's current SHA-256 fingerprint (Proxmox UI,
@@ -55,6 +55,7 @@ nginx, haproxy: runs from your machine over SSH (key file only, host key must be
 known_hosts). Point your config at <dir>/boottop-live.crt and .key (haproxy:
 boottop-live.pem). boottop writes boottop-<thumbprint> files, switches the links,
 runs the config test (links go back if it fails), then reloads. Old files stay.
+The remote host needs GNU coreutils (mv -T) and a POSIX shell; the default reload assumes systemd.
 `
 
 const deployHead = `boottop deploy: put a certificate on a service, prove it is served, roll back if not
@@ -82,7 +83,7 @@ const deployOverview = `boottop deploy: put a certificate on a service, prove it
 
 ` + deploySynopsis + `
 ` + deployIntro + `
-Run "boottop deploy iis --help", "... rds --help", "... java --help", "... nginx --help", "... haproxy --help" or "... proxmox --help" or "... opnsense --help" for the flags.
+Run "boottop deploy <target> --help" for the flags of one target.
 
 ` + deployTail
 
@@ -213,7 +214,12 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 			say(stderr, "boottop deploy java: set %s to the keystore password\n", javaconn.StorePassEnv)
 			return 1
 		}
-		t = &javaconn.Keystore{Path: *keystore, Alias: *alias, Pass: pass, Restart: strings.Fields(*restart),
+		restartArgv, serr := splitArgs(*restart)
+		if serr != nil {
+			say(stderr, "boottop deploy java: -restart: %v\n", serr)
+			return exitUsage
+		}
+		t = &javaconn.Keystore{Path: *keystore, Alias: *alias, Pass: pass, Restart: restartArgv,
 			Keytool: *keytool, Legacy: *legacy, ProbeTo: *probe, ProbeSNI: *sni}
 	}
 	r := deploy.Deploy(context.Background(), t, m, deploy.Options{Attempts: *attempts, Wait: *wait})
@@ -323,4 +329,42 @@ func remoteTarget(kind, sshTo, key, known, dir, testCmd, reload, probe, sni stri
 	}
 	return &sshconn.Target{Kind: k, Host: h, Dir: dir, TestCmd: testCmd, Reload: reload, ProbeTo: probe, ProbeSNI: sni,
 		R: sshconn.SSH{Addr: net.JoinHostPort(h, port), User: user, KeyFile: key, KnownHosts: known}}, nil
+}
+
+// splitArgs splits a command line into arguments the way a shell would for
+// quotes and backslash-free text: spaces separate, '...' and "..." group.
+// Nothing is expanded or executed; unbalanced quotes are an error.
+func splitArgs(s string) ([]string, error) {
+	var out []string
+	var cur strings.Builder
+	inWord := false
+	var q rune
+	for _, r := range s {
+		switch {
+		case q != 0:
+			if r == q {
+				q = 0
+			} else {
+				cur.WriteRune(r)
+			}
+		case r == '\'' || r == '"':
+			q, inWord = r, true
+		case r == ' ' || r == '\t':
+			if inWord {
+				out = append(out, cur.String())
+				cur.Reset()
+				inWord = false
+			}
+		default:
+			cur.WriteRune(r)
+			inWord = true
+		}
+	}
+	if q != 0 {
+		return nil, fmt.Errorf("unbalanced %c quote", q)
+	}
+	if inWord {
+		out = append(out, cur.String())
+	}
+	return out, nil
 }
