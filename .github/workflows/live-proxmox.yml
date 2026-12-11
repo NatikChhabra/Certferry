@@ -1,0 +1,117 @@
+name: live-proxmox
+# Real Proxmox VE (Debian 13 in a KVM guest on the runner): deploy a certificate through the API,
+# prove pveproxy serves it, and test the rollback rules. Manual only: it is slow (about 15 minutes)
+# and depends on Proxmox's package servers, so it never blocks a merge.
+on:
+  workflow_dispatch:
+  pull_request: # TEMPORARY while the job is being proven; removed before merge
+    paths: ['.github/workflows/live-proxmox.yml']
+permissions:
+  contents: read
+jobs:
+  proxmox:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - run: go build -o boottop ./cmd/boottop
+      - name: KVM and tools
+        run: |
+          set -eu
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q && sudo apt-get install -y -q qemu-system-x86 qemu-utils cloud-image-utils
+          ls -l /dev/kvm
+      - name: Debian 13 guest
+        run: |
+          set -eu
+          d="$RUNNER_TEMP/vm"; mkdir -p "$d"; cd "$d"
+          curl -fsSL -o base.qcow2 https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+          qemu-img create -f qcow2 -F qcow2 -b base.qcow2 disk.qcow2 20G
+          ssh-keygen -q -t ed25519 -N '' -f key
+          cat > user-data <<EOF2
+          #cloud-config
+          hostname: pve1
+          manage_etc_hosts: false
+          ssh_authorized_keys: []
+          users:
+            - name: root
+              ssh_authorized_keys:
+                - $(cat key.pub)
+          disable_root: false
+          write_files:
+            - path: /etc/hosts
+              content: |
+                127.0.0.1 localhost
+                10.0.2.15 pve1.local pve1
+          EOF2
+          printf 'instance-id: pve1\nlocal-hostname: pve1\n' > meta-data
+          cloud-localds seed.img user-data meta-data
+          nohup qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 -display none -serial file:console.log \
+            -drive file=disk.qcow2,if=virtio -drive file=seed.img,if=virtio,format=raw \
+            -netdev user,id=n0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8006-:8006 -device virtio-net-pci,netdev=n0 \
+            > qemu.log 2>&1 &
+          for i in $(seq 1 60); do ssh -p 2222 -i key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 root@127.0.0.1 true 2>/dev/null && break; sleep 5; done
+          ssh -p 2222 -i key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 'hostname; getent hosts pve1'
+      - name: install Proxmox VE on it
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/vm"
+          S="ssh -p 2222 -i key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1"
+          $S 'bash -s' <<'REMOTE'
+          set -eux
+          export DEBIAN_FRONTEND=noninteractive
+          echo "deb [signed-by=/usr/share/keyrings/proxmox-archive-keyring.gpg] http://download.proxmox.com/debian/pve trixie pve-no-subscription" > /etc/apt/sources.list.d/pve.list
+          apt-get update -q && apt-get install -y -q wget ca-certificates
+          wget -q https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg -O /usr/share/keyrings/proxmox-archive-keyring.gpg
+          apt-get update -q
+          echo "postfix postfix/main_mailer_type select Local only" | debconf-set-selections
+          # the cloud image has no BIOS boot disk for grub-pc to install to; first run failed on exactly this
+          printf '%s\n' "grub-pc grub-pc/install_devices_empty boolean true" "grub-pc grub-pc/install_devices string" | debconf-set-selections
+          apt-get install -y -q proxmox-ve postfix open-iscsi chrony || { journalctl -u pve-cluster --no-pager | tail -30; exit 1; }
+          systemctl restart pve-cluster pveproxy || true
+          for i in $(seq 1 30); do curl -ks https://127.0.0.1:8006/ -o /dev/null && break; sleep 3; done
+          systemctl --no-pager status pveproxy | head -5
+          pveum user token add root@pam bt --privsep 0 --output-format json > /root/token.json
+          openssl x509 -in /etc/pve/nodes/pve1/pve-ssl.pem -noout -fingerprint -sha256 > /root/fp.txt
+          cat /root/fp.txt
+          REMOTE
+          $S cat /root/token.json > token.json
+          echo "BOOTTOP_PVE_TOKEN=$(python3 -c 'import json;d=json.load(open("token.json"));print(d["full-tokenid"]+"="+d["value"])')" >> "$GITHUB_ENV"
+          echo "PVE_FP=$($S cat /root/fp.txt | sed 's/.*=//')" >> "$GITHUB_ENV"
+      - name: deploy a new certificate (node on its built-in certificate)
+        run: |
+          set -eu
+          go run ./internal/testca -out "$RUNNER_TEMP/p1" -name pve1.local
+          ./boottop deploy proxmox -cert "$RUNNER_TEMP/p1/fullchain.pem" -key "$RUNNER_TEMP/p1/privkey.pem" \
+            -api 127.0.0.1:8006 -node pve1 -fingerprint "$PVE_FP" -attempts 30 -wait 2s | tee out1.txt
+          grep -q DEPLOYED out1.txt
+          echo | openssl s_client -connect 127.0.0.1:8006 2>/dev/null | openssl x509 -noout -subject | tee /dev/stderr | grep -q pve1.local
+      - name: a node with a custom certificate refuses to deploy without the old key
+        run: |
+          set -eu
+          go run ./internal/testca -out "$RUNNER_TEMP/p2" -name pve1.local
+          NEWFP=$(openssl x509 -in "$RUNNER_TEMP/p1/fullchain.pem" -noout -fingerprint -sha256 | sed 's/.*=//')
+          set +e
+          ./boottop deploy proxmox -cert "$RUNNER_TEMP/p2/fullchain.pem" -key "$RUNNER_TEMP/p2/privkey.pem" \
+            -api 127.0.0.1:8006 -node pve1 -fingerprint "$NEWFP" -attempts 5 -wait 2s | tee out2.txt
+          rc=${PIPESTATUS[0]}; set -e
+          test "$rc" = 1; grep -q 'prev-key' out2.txt
+          echo | openssl s_client -connect 127.0.0.1:8006 2>/dev/null | openssl x509 -noout -fingerprint -sha256 | grep -q "$NEWFP"
+      - name: with the old key given, a second deploy works
+        run: |
+          set -eu
+          NEWFP=$(openssl x509 -in "$RUNNER_TEMP/p1/fullchain.pem" -noout -fingerprint -sha256 | sed 's/.*=//')
+          ./boottop deploy proxmox -cert "$RUNNER_TEMP/p2/fullchain.pem" -key "$RUNNER_TEMP/p2/privkey.pem" \
+            -prev-cert "$RUNNER_TEMP/p1/fullchain.pem" -prev-key "$RUNNER_TEMP/p1/privkey.pem" \
+            -api 127.0.0.1:8006 -node pve1 -fingerprint "$NEWFP" -attempts 30 -wait 2s | tee out3.txt
+          grep -q DEPLOYED out3.txt
+      - if: always()
+        run: |
+          tail -5 "$RUNNER_TEMP/vm/console.log" 2>/dev/null || true
+          pkill qemu-system || true
