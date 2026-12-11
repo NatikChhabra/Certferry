@@ -6,12 +6,15 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/natikchhabra/boottop/internal/deploy"
 	"github.com/natikchhabra/boottop/internal/javaconn"
+	"github.com/natikchhabra/boottop/internal/sshconn"
 	"github.com/natikchhabra/boottop/internal/winconn"
 )
 
@@ -19,6 +22,8 @@ const deploySynopsis = `Usage:
   boottop deploy iis -cert fullchain.pem -key privkey.pem -site "Default Web Site" [-port 443] [-host name]
   boottop deploy rds -cert fullchain.pem -key privkey.pem [-listener RDP-Tcp]
   boottop deploy java -cert fullchain.pem -key privkey.pem -keystore keystore.p12 -restart "systemctl restart tomcat" -probe host:8443 [-alias tomcat]
+  boottop deploy nginx -cert fullchain.pem -key privkey.pem -ssh user@host[:22] -ssh-key id_ed25519 -dir /etc/nginx/boottop [-probe host:443]
+  boottop deploy haproxy -cert fullchain.pem -key privkey.pem -ssh user@host[:22] -ssh-key id_ed25519 -dir /etc/haproxy/certs [-probe host:443]
 `
 
 const deployIntro = `Run it on the server itself: as an administrator for iis and rds, as a user that
@@ -30,6 +35,11 @@ java: the keystore password comes from the environment variable BOOTTOP_STORE_PA
 never a flag. The keystore must be PKCS12 with one key entry. The new keystore is
 written next to the old one as <keystore>.boottop-<thumbprint>; the old one is kept.
 -restart is run directly, not through a shell.
+
+nginx, haproxy: runs from your machine over SSH (key file only, host key must be in
+known_hosts). Point your config at <dir>/boottop-live.crt and .key (haproxy:
+boottop-live.pem). boottop writes boottop-<thumbprint> files, switches the links,
+runs the config test (links go back if it fails), then reloads. Old files stay.
 `
 
 const deployHead = `boottop deploy: put a certificate on a service, prove it is served, roll back if not
@@ -57,7 +67,7 @@ const deployOverview = `boottop deploy: put a certificate on a service, prove it
 
 ` + deploySynopsis + `
 ` + deployIntro + `
-Run "boottop deploy iis --help", "... rds --help" or "... java --help" for the flags.
+Run "boottop deploy iis --help", "... rds --help", "... java --help", "... nginx --help" or "... haproxy --help" for the flags.
 
 ` + deployTail
 
@@ -69,11 +79,11 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 			return exitOK
 		}
 	}
-	if len(args) == 0 || (args[0] != "iis" && args[0] != "rds" && args[0] != "java") {
-		msg := "boottop deploy: say what to deploy to: iis, rds or java"
+	if len(args) == 0 || !isKind(args[0]) {
+		msg := "boottop deploy: say what to deploy to: iis, rds, java, nginx or haproxy"
 		if len(args) > 0 {
 			msg = fmt.Sprintf("boottop deploy: unknown target %q", args[0])
-			if s := nearest(args[0], []string{"iis", "rds", "java"}); s != "" {
+			if s := nearest(args[0], kinds); s != "" {
 				msg += fmt.Sprintf(", did you mean %q?", s)
 			}
 		}
@@ -93,6 +103,12 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 	alias := fs.String("alias", "", "java: key entry name the server config uses (needs keytool)")
 	restart := fs.String("restart", "", "java: command that makes the server reload, run without a shell")
 	keytool := fs.String("keytool", "keytool", "java: keytool binary, used only to name the alias")
+	sshTo := fs.String("ssh", "", "nginx, haproxy: user@host[:port]")
+	sshKey := fs.String("ssh-key", "", "nginx, haproxy: SSH private key file (no passphrase)")
+	knownHosts := fs.String("known-hosts", "", "nginx, haproxy: known_hosts file (default ~/.ssh/known_hosts)")
+	dir := fs.String("dir", "", "nginx, haproxy: remote directory for the certificate files")
+	testCmd := fs.String("test", "", "nginx, haproxy: remote config test (default: nginx -t / haproxy -c -f /etc/haproxy/haproxy.cfg)")
+	reload := fs.String("reload", "", "nginx, haproxy: remote reload command (default: systemctl reload <server>)")
 	legacy := fs.Bool("legacy-pkcs12", false, "java: write 3DES PKCS12 for Java 8")
 	sni := fs.String("sni", "", "iis, java: server name to send when checking (iis default: -host)")
 	attempts := fs.Int("attempts", 10, "checks after the bind before rolling back")
@@ -102,13 +118,17 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 		return code
 	}
 	if *certPath == "" || *keyPath == "" || (kind == "iis" && *site == "") ||
-		(kind == "java" && (*keystore == "" || *restart == "" || *probe == "")) {
+		(kind == "java" && (*keystore == "" || *restart == "" || *probe == "")) ||
+		(isRemote(kind) && (*sshTo == "" || *sshKey == "" || *dir == "")) {
 		need := "-cert and -key"
 		if kind == "iis" {
 			need += " and -site"
 		}
 		if kind == "java" {
 			need += ", -keystore, -restart and -probe"
+		}
+		if isRemote(kind) {
+			need += ", -ssh, -ssh-key and -dir"
 		}
 		say(stderr, "boottop deploy %s: %s required\n\n%s\nRun \"boottop deploy %s --help\" for all flags.\n", kind, need, deploySynopsis, kind)
 		return exitUsage
@@ -124,6 +144,13 @@ func runDeploy(args []string, stdout, stderr io.Writer, ps winconn.PowerShell) i
 		t = winconn.IIS{PS: ps, Site: *site, Port: *port, Host: *host, ProbeTo: *probe, ProbeSNI: *sni}
 	case "rds":
 		t = winconn.RDS{PS: ps, Listener: *listener, ProbeTo: *probe}
+	case "nginx", "haproxy":
+		var err error
+		t, err = remoteTarget(kind, *sshTo, *sshKey, *knownHosts, *dir, *testCmd, *reload, *probe, *sni)
+		if err != nil {
+			say(stderr, "boottop deploy %s: %v\n", kind, err)
+			return exitUsage
+		}
 	default:
 		pass := os.Getenv(javaconn.StorePassEnv)
 		if pass == "" {
@@ -189,4 +216,55 @@ func printReport(w io.Writer, r deploy.Report) error {
 		p("  result  FAILED, NOT rolled back: check this service now\n")
 	}
 	return err
+}
+
+var kinds = []string{"iis", "rds", "java", "nginx", "haproxy"}
+
+func isKind(k string) bool {
+	for _, x := range kinds {
+		if x == k {
+			return true
+		}
+	}
+	return false
+}
+
+func isRemote(k string) bool { return k == "nginx" || k == "haproxy" }
+
+func remoteTarget(kind, sshTo, key, known, dir, testCmd, reload, probe, sni string) (deploy.Target, error) {
+	user, host, ok := strings.Cut(sshTo, "@")
+	if !ok || user == "" || host == "" {
+		return nil, fmt.Errorf("-ssh must look like user@host or user@host:port, got %q", sshTo)
+	}
+	h, port, err := net.SplitHostPort(host)
+	if err != nil {
+		h, port = host, "22"
+	}
+	if known == "" {
+		home, herr := os.UserHomeDir()
+		if herr != nil {
+			return nil, herr
+		}
+		known = filepath.Join(home, ".ssh", "known_hosts")
+	}
+	k := sshconn.Nginx
+	if kind == "haproxy" {
+		k = sshconn.HAProxy
+		if testCmd == "" {
+			testCmd = "haproxy -c -f /etc/haproxy/haproxy.cfg"
+		}
+	} else if testCmd == "" {
+		testCmd = "nginx -t"
+	}
+	if reload == "" {
+		reload = "systemctl reload " + kind
+	}
+	if probe == "" {
+		probe = net.JoinHostPort(h, "443")
+	}
+	if sni == "" && net.ParseIP(h) == nil {
+		sni = h
+	}
+	return &sshconn.Target{Kind: k, Host: h, Dir: dir, TestCmd: testCmd, Reload: reload, ProbeTo: probe, ProbeSNI: sni,
+		R: sshconn.SSH{Addr: net.JoinHostPort(h, port), User: user, KeyFile: key, KnownHosts: known}}, nil
 }

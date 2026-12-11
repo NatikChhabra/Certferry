@@ -35,7 +35,10 @@ Updated 11 Dec 2026. Name locked: boottop. Repo public, README says early. Nothi
 - Bind: atomically swap: rename old to `<path>.boottop-prev`, rename new into place, run RestartCmd. Rollback = Bind(prev): rename prev back, restart.
 - Integration test: Tomcat 10 in a container on the Linux runner with a PKCS12 connector on 8443, deploy, verify, forced rollback.
 
-## 3. HAProxy and nginx over SSH
+## 3. HAProxy and nginx over SSH: built (`internal/sshconn`, `deploy nginx|haproxy`)
+- Differences from the spec below: HAProxy uses the symlink + `haproxy -c` + reload path only (runtime API not done); plain existing files are adopted (copied to `boottop-<THUMB>.*`, then replaced by a link); key auth only, passphrase keys not supported; known_hosts mandatory. Commands built with POSIX quoting and tested with paths like `a'b; touch pwned`. CI `ssh-integration`: sshd on the runner + real nginx container.
+
+## 3 (original spec)
 - SSH with `golang.org/x/crypto/ssh`, key auth only, known_hosts required (no blind trust). Dedicated user; sudo rule limited to the reload command.
 - nginx: write PEM chain and key to `<dir>/boottop-<thumb>.crt|.key` (key 0600) via SFTP or `cat > file` over stdin; Bind = point a symlink `<dir>/boottop-live.crt|.key` at them (nginx config references the symlinks), run `nginx -t` then `systemctl reload nginx`. If `nginx -t` fails, do not reload; rollback the symlink.
 - HAProxy: same files as one combined PEM; Bind via the runtime API (`set ssl cert <live path>` + `commit ssl cert`) when the stats socket is reachable, else symlink + `haproxy -c -f` + reload.
