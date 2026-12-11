@@ -706,3 +706,7 @@ html.nav-join .nav__join{display:inline-flex}
 .film[data-mode=scrub] .film__frame::before{background:linear-gradient(90deg,#14181b 0%,#14181b 46%,rgba(20,24,27,.58) 64%,rgba(20,24,27,.46) 100%)} /* design-ignore: film scrim, text column fully covered, the film's right side dimmed under the form */
 .film[data-mode=scrub] .film__stage,.film[data-mode=scrub] .film__pin{background:#14181b}
 @media (max-width:639px){.check .check__install code{white-space:nowrap;overflow-wrap:normal;overflow-x:auto}}
+
+/* Windows download for the free check (v0.1.0 release) */
+.check__dl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 6px}
+.check__meta{font-size:14px;color:#9aa3a9}
