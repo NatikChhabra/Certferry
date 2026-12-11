@@ -177,6 +177,7 @@ jobs:
           check ./internal/rdp 90
           check ./cmd/boottop 70
           check ./internal/winconn 60
+          check ./internal/javaconn 70
 
   # The built binary on Linux against a real nginx in Docker: a good cert, an expired one, a dead port.
   linux-integration:
@@ -234,6 +235,78 @@ jobs:
       - if: always()
         run: docker rm -f ngx || true
 
+  # The Java connector against a real Tomcat in Docker: deploy, serve, forced rollback.
+  java-integration:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - run: go build -o boottop ./cmd/boottop
+      - name: Tomcat 10 with a PKCS12 keystore made by keytool
+        env:
+          BOOTTOP_STORE_PASS: changeit
+        run: |
+          set -eu
+          d="$RUNNER_TEMP/tc"; mkdir -p "$d/ks"
+          keytool -genkeypair -alias tomcat -keyalg RSA -keysize 2048 -dname CN=first.test -validity 30 \
+            -storetype PKCS12 -keystore "$d/ks/keystore.p12" -storepass:env BOOTTOP_STORE_PASS
+          chmod 755 "$d/ks"; chmod 644 "$d/ks/keystore.p12"
+          cat > "$d/server.xml" <<'XML'
+          <Server port="-1">
+            <Service name="Catalina">
+              <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol" SSLEnabled="true" scheme="https" secure="true">
+                <SSLHostConfig>
+                  <Certificate certificateKeystoreFile="/ks/keystore.p12" certificateKeystorePassword="changeit"
+                               certificateKeystoreType="PKCS12" certificateKeyAlias="tomcat"/>
+                </SSLHostConfig>
+              </Connector>
+              <Engine name="Catalina" defaultHost="localhost"><Host name="localhost" appBase="webapps"/></Engine>
+            </Service>
+          </Server>
+          XML
+          docker run -d --name bt-tomcat -p 8443:8443 -v "$d/ks:/ks:ro" -v "$d/server.xml:/usr/local/tomcat/conf/server.xml:ro" tomcat:10.1-jre21-temurin
+          for i in $(seq 1 60); do (echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | grep -q first.test) && break; sleep 1; done
+          echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | openssl x509 -noout -subject | tee /dev/stderr | grep -q first.test
+      - name: deploy a new certificate, restart Tomcat, prove it serves it
+        env:
+          BOOTTOP_STORE_PASS: changeit
+        run: |
+          set -eu
+          go run ./internal/testca -out "$RUNNER_TEMP/new1" -name second.test
+          ./boottop deploy java -cert "$RUNNER_TEMP/new1/fullchain.pem" -key "$RUNNER_TEMP/new1/privkey.pem" \
+            -keystore "$RUNNER_TEMP/tc/ks/keystore.p12" -alias tomcat -restart "docker restart bt-tomcat" \
+            -probe 127.0.0.1:8443 -attempts 30 -wait 2s | tee out.txt
+          grep -q DEPLOYED out.txt
+          echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | openssl x509 -noout -subject | grep -q second.test
+          ls "$RUNNER_TEMP/tc/ks"
+          test "$(ls "$RUNNER_TEMP/tc/ks" | wc -l)" = 3   # live + the old one kept + the new one's copy
+          keytool -list -keystore "$RUNNER_TEMP/tc/ks/keystore.p12" -storetype PKCS12 -storepass:env BOOTTOP_STORE_PASS | grep -q tomcat
+      - name: a restart that does not load the new certificate rolls back
+        env:
+          BOOTTOP_STORE_PASS: changeit
+        run: |
+          set -eu
+          go run ./internal/testca -out "$RUNNER_TEMP/new2" -name third.test
+          # First call does nothing (Tomcat keeps serving what it had), the second really restarts.
+          printf '#!/bin/sh\nm=%s/restarted\nif [ -e "$m" ]; then exec docker restart bt-tomcat; fi\n: > "$m"\nexit 0\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/restart.sh"
+          chmod +x "$RUNNER_TEMP/restart.sh"
+          set +e
+          ./boottop deploy java -cert "$RUNNER_TEMP/new2/fullchain.pem" -key "$RUNNER_TEMP/new2/privkey.pem" \
+            -keystore "$RUNNER_TEMP/tc/ks/keystore.p12" -alias tomcat -restart "$RUNNER_TEMP/restart.sh" \
+            -probe 127.0.0.1:8443 -attempts 3 -wait 1s | tee out2.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" = 1 || { echo "expected exit 1 (rolled back), got $rc"; exit 1; }
+          grep -q 'rolled back' out2.txt
+          echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | openssl x509 -noout -subject | grep -q second.test
+      - if: always()
+        run: docker logs bt-tomcat 2>&1 | tail -30; docker rm -f bt-tomcat || true
+
   # Cross-compile every release target, so a platform break shows up before a tag does.
   cross-build:
     timeout-minutes: 10
@@ -256,7 +329,7 @@ jobs:
   # The one check branch protection requires. It fails if any job above failed or was skipped.
   gate:
     if: always()
-    needs: [test, lint, fuzz, windows-integration, vuln, gosec, coverage, linux-integration, cross-build]
+    needs: [test, lint, fuzz, windows-integration, vuln, gosec, coverage, linux-integration, java-integration, cross-build]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

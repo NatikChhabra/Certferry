@@ -1,6 +1,6 @@
 # boottop STATE (read first in a fresh session)
 
-Updated 10 Dec 2026. Name locked: boottop. Repo public, README says early. Nothing announced until Natik OKs launch.
+Updated 11 Dec 2026. Name locked: boottop. Repo public, README says early. Nothing announced until Natik OKs launch.
 
 ## Done
 - `boottop check`: deadline checker (P-256 CA distrust, 100 and 47 day caps, expiry, weak keys, RDP on 3389), JSON, proxy, PEM. CI green.
@@ -9,8 +9,8 @@ Updated 10 Dec 2026. Name locked: boottop. Repo public, README says early. Nothi
 - Packaging on branch `release/packaging`: GoReleaser, GitHub Action (tested), Scoop, Homebrew, winget manifests with placeholders.
 
 ## Build order (each one: unit tests with a fake, an integration test against the real software in CI, verify, rollback, green CI, independent review)
-1. IIS + RDS (in review)
-2. Java keystores (Tomcat first)
+1. IIS + RDS (merged)
+2. Java keystores (Tomcat first): DONE in PR for `internal/javaconn`, CLI `boottop deploy java`
 3. HAProxy + nginx over SSH
 4. Proxmox VE
 5. OPNsense
@@ -23,7 +23,12 @@ Updated 10 Dec 2026. Name locked: boottop. Repo public, README says early. Nothi
 - Probe defaults to the service's own port on the target host.
 - Exit codes and report shape come from `deploy.Report`; the CLI adds a `deploy <kind>` subcommand with flags in `cmd/boottop/deploy.go`.
 
-## 2. Java keystore (Tomcat)
+## 2. Java keystore (Tomcat): built
+- Code `internal/javaconn`. Tests: fake exec unit tests, real `keytool` + live TLS server end to end with forced rollback, CLI test, CI job `java-integration` (real Tomcat 10 in Docker, `docker restart` as the restart command).
+- Differences from the spec below: PKCS12 only (JKS not supported yet), single key entry only (refuses more), the new keystore is also kept as `<path>.boottop-<THUMB>` and so is the replaced one; `Bind` copies the chosen version over the path with an atomic rename. Alias is set with `keytool -changealias` (password via env var, never argv). Restart is an argv run without a shell. `-legacy-pkcs12` for Java 8.
+- Not done: JKS read/write, multi-entry keystores, a Windows service restart helper (use `-restart "powershell ..."`).
+
+## 2 (original spec)
 - Target fields: KeystorePath, KeystoreType (PKCS12 default, JKS read only), Alias (default "boottop"), StorePassword from env `BOOTTOP_STORE_PASS` (never a flag), RestartCmd (e.g. `systemctl restart tomcat` or a Windows service name), Probe addr.
 - Current: read the keystore (Go: `software.sslmate.com/src/go-pkcs12` for PKCS12), return the thumbprint under Alias.
 - Install: write a NEW keystore file next to the old one (`<path>.boottop-<thumb>`), same type and password, containing only the new entry plus chain. Keep the old file untouched.
