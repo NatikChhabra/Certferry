@@ -59,12 +59,12 @@
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top" aria-label="boottop, back to top"><img src="lockup.svg" alt="boottop" width="118" height="44"></a>
     <nav class="nav__links" aria-label="Main">
-      <div class="nav__item"><a class="nav__link" href="#monday">How it works</a></div>
+      <div class="nav__item"><a class="nav__link" href="#how">How it works</a></div>
       <div class="nav__item"><a class="nav__link" href="#check">Free check</a></div>
       <div class="nav__item"><a class="nav__link" href="#report">Breakage report</a></div>
-      <div class="nav__item"><a class="nav__link" href="https://github.com/NatikChhabra/boottop" rel="noopener">GitHub</a></div>
+      <div class="nav__item nav__item--gh"><a class="nav__link" href="https://github.com/NatikChhabra/boottop" rel="noopener">GitHub</a></div>
     </nav>
-    <div class="nav__actions"><a class="btn btn--primary btn-dip" href="#contact">Join the waitlist</a></div>
+    <div class="nav__actions"><a class="nav__join" href="#contact">Join the waitlist</a><a class="nav__gh" href="https://github.com/NatikChhabra/boottop" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>GitHub</a></div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </div>
 </header>
@@ -73,17 +73,18 @@
     <div class="film__pin">
       <div class="wrap film__head">
         <h1 id="hero-h" class="film__h1">Certificate renewal for the servers ACME can’t reach</h1>
-        <p class="film__sub"><span class="film__say">Public certificates drop to 100 days on 15 March 2027. boottop renews, binds and live-checks them on IIS, RD Gateway, Java keystores and firewalls. Open source (AGPL), <a href="https://github.com/NatikChhabra/boottop" rel="noopener">code on GitHub</a>.</span><span class="film__say film__say--end" aria-hidden="true">Waitlist for the Windows build, early access. One email when it ships. No spam.</span></p>
+        <p class="film__sub"><span class="film__say">From 15 March 2027, new public certificates last 100 days at most. boottop renews, binds and live-checks them on IIS, RD Gateway and Exchange, with Java keystores and firewalls next. Open source (AGPL), built in the open by Natik&nbsp;Chhabra <a href="https://github.com/NatikChhabra/boottop" rel="noopener">on GitHub</a>.</span><span class="film__say film__say--end" aria-hidden="true">The Windows agent ships in January. One email, no spam.</span></p>
+        <div class="film__slot" data-slot></div>
+        <p class="film__cue" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M6 1v9M2 6.5 6 10.5l4-4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Scroll to play the film, 30 seconds</p>
       </div>
       <div class="film__stage">
         <div class="film__frame" data-frame>
-          <video class="film__video" data-video muted playsinline controls preload="none" poster="film/poster-169.jpg" width="1600" height="900" aria-label="Film, 30 seconds: renewing certificates by hand, then boottop renewing, deploying, checking live and rolling back a failed deploy" data-src-wide="film/boottop-169.mp4" data-poster-rich-wide="film/poster-169.jpg" data-poster-rich-tall="film/poster-45.jpg">
+          <video class="film__video" data-video muted playsinline controls preload="none" poster="film/poster-169.jpg" width="1600" height="900" aria-label="Film, 30 seconds: renewing certificates by hand, then boottop renewing, deploying, checking live and rolling back a failed deploy" data-src-wide="film/boottop-169.mp4" data-poster-rich-wide="film/poster-169.jpg" data-poster-intro="film/intro-169.jpg" data-poster-rich-tall="film/poster-45.jpg">
             <source src="film/boottop-169.webm" type="video/webm">
             <source src="film/boottop-169.mp4" type="video/mp4">
           </video>
-          <button type="button" class="film__sound" data-sound hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6 6 0 0 1 0 9" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><span>Watch with sound</span></button>
+          <button type="button" class="film__sound" data-sound hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path class="snd-on" d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6 6 0 0 1 0 9" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/><path class="snd-off" d="M11 5.5l4 5M15 5.5l-4 5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><span>Watch with sound</span></button>
           <button type="button" class="film__pill" data-pill aria-label="Join the waitlist: go to the email field">Join the waitlist</button>
-          <p class="film__scrub" aria-hidden="true">Scroll to move it along</p>
           <form class="form film__join waitlist" data-waitlist data-fix="none" action="#contact" method="post" data-sent="You’re on the list. Check your inbox for one confirm link." novalidate>
             <div class="film__capsule">
               <label class="sr-only" for="h-email">Work email</label>
@@ -96,17 +97,11 @@
           </form>
         </div>
         <div class="film__bar">
-        <ol class="film__acts" data-acts aria-label="Jump to a part of the film" hidden>
-          <li><button type="button" data-at="0">By hand</button></li>
-          <li><button type="button" data-at="8.17">Add</button></li>
-          <li><button type="button" data-at="10.72">Renew</button></li>
-          <li><button type="button" data-at="16.34">Deploy</button></li>
-          <li><button type="button" data-at="20.42">Check</button></li>
-          <li><button type="button" data-at="22.98">Rollback</button></li>
-          <li><button type="button" data-at="25.79">Join</button></li>
-        </ol>
+        <div class="film__acts" data-acts aria-hidden="true" hidden></div>
+        <p class="film__note">The agent in this film is the January build, in development.</p>
+        <a class="film__skip" href="#how">Skip the film</a>
         </div>
-        <p class="film__help" id="h-email-help">Waitlist for the Windows build, early access. One email when it ships. No spam.</p>
+        <p class="film__help" id="h-email-help">The Windows agent ships in January. Join to get it before it is public, and a say in what it supports next. One email, no spam.</p>
       </div>
     </div>
     <div class="sr-only">
@@ -115,12 +110,29 @@
     </div>
   </section>
 
+  <section class="section facts" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <h2 id="how-h" class="facts__h">How it works</h2>
+      <ul class="facts__list">
+        <li><b>Today</b><span><code>boottop check</code> is free: it tells you which of your hosts the 2027 changes hit.</span></li>
+        <li><b>January</b><span>The Windows agent: IIS, RD Gateway and Exchange. Then Java keystores, HAProxy and nginx, Proxmox and OPNsense.</span></li>
+        <li><b>On your server</b><span>The agent proves the name with DNS-01, so internal hosts need no open port. Keys and DNS credentials never leave that machine.</span></li>
+        <li><b>After each deploy</b><span>Bound, then checked live over TLS. If the new certificate isn’t served, the old one goes back.</span></li>
+      </ul>
+    </div>
+  </section>
+
   <section class="section check" id="check" aria-labelledby="check-h">
     <div class="wrap">
-      <div class="section-head">
-        <h2 id="check-h">Check any TLS port for what breaks first</h2>
-        <p><code>boottop check</code> tells you which change hits each host. It runs on your machine and sends nothing.</p>
-        <p class="check__install"><code>go install github.com/<wbr>natikchhabra/<wbr>boottop/<wbr>cmd/<wbr>boottop@latest</code></p>
+      <div class="check-top">
+        <div class="section-head">
+          <h2 id="check-h">Check any TLS port for what breaks first</h2>
+          <p><code>boottop check</code> tells you which change hits each host. It runs on your machine and sends nothing.</p>
+        </div>
+        <div class="check__get">
+          <p class="check__label">Install with Go 1.27 or later</p>
+          <p class="check__install"><code>go install github.com/natikchhabra/boottop/cmd/boottop@latest</code></p>
+        </div>
       </div>
       <div class="check-grid grid">
         <div class="term frame span-7" data-ui role="img" aria-label="boottop check output for a Remote Desktop host and google.com: both need action">
@@ -134,10 +146,10 @@
 2 checked: 0 break, <span class="y">2 need action</span>, 0 fine</pre>
       </div>
         <ul class="check-list span-5 start-8">
-          <li><b>Any TLS port</b><span>HTTPS, SMTP, LDAPS, the appliance GUI</span></li>
-          <li><b>RDP on 3389</b><span>the cert Remote Desktop really serves</span></li>
-          <li><b>PEM files</b><span>certs exported from a keystore or a box</span></li>
-          <li><b>Exit codes 0, 1, 2</b><span>fine, needs action, breaks: ready for a script</span></li>
+          <li><b>Any TLS port</b><span>HTTPS, SMTP, LDAPS, the appliance GUI.</span></li>
+          <li><b>RDP on 3389</b><span>The cert Remote Desktop really serves.</span></li>
+          <li><b>PEM files</b><span>Certs exported from a keystore or a box.</span></li>
+          <li><b>Exit codes 0, 1, 2</b><span>Fine, needs action, breaks.</span></li>
         </ul>
       </div>
     </div>
@@ -147,17 +159,17 @@
   <section class="section report" id="report" aria-labelledby="report-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="report-h">I scanned 5,000 popular domains in December 2026</h2>
-        <p>Who gets hit by <a href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">Chrome’s P-256 cutoff</a> and the <a href="https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/">100-day cap</a>. Method and code are open.</p>
+        <h2 id="report-h">Nearly half of the top 2,000 sites run certificates issued for more than 100 days</h2>
+        <p>I scanned the Tranco top 2,000 and a random 3,000 from the rest of the top 1M in December 2026, for who gets hit by <a href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">Chrome’s P-256 cutoff</a> and the <a href="https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/">100-day cap</a>. Method and code are open.</p>
       </div>
-      <div class="scan frame" data-ui role="img" aria-label="Scan results. Chain has a P-256 CA key: 25.5% of the top 2,000 sites, 30.5% of sites 2,001 to 5,000. Certificate issued for more than 100 days: 46.9% of the top 2,000, 18.8% of 2,001 to 5,000.">
+      <div class="scan frame" data-ui role="img" aria-label="Scan results. Certificate issued for more than 100 days: 46.9% of the top 2,000 sites, 18.8% of a random 3,000 from ranks 2,001 to 1M. Chain has a P-256 CA key: 25.5% of the top 2,000, 30.5% of the random 3,000.">
         <div class="scan__in" aria-hidden="true">
-          <p class="scan__q">Chain has a P-256 CA key, which Chrome stops trusting on 15 Mar 2027</p>
-          <p class="scan__row"><span>Top 2,000</span><i style="--v:25.5"></i><b>25.5%</b></p>
-          <p class="scan__row"><span>2,001 to 5,000</span><i style="--v:30.5"></i><b>30.5%</b></p>
-          <p class="scan__q">Certificate issued for more than 100 days</p>
+          <div class="scan__g"><p class="scan__q">Certificate issued for more than 100 days</p>
           <p class="scan__row"><span>Top 2,000</span><i style="--v:46.9"></i><b>46.9%</b></p>
-          <p class="scan__row"><span>2,001 to 5,000</span><i style="--v:18.8"></i><b>18.8%</b></p>
+          <p class="scan__row"><span>Random 3,000</span><i style="--v:18.8"></i><b>18.8%</b></p></div>
+          <div class="scan__g"><p class="scan__q">Chain has a P-256 CA key, which Chrome stops trusting on 15 Mar 2027</p>
+          <p class="scan__row"><span>Top 2,000</span><i style="--v:25.5"></i><b>25.5%</b></p>
+          <p class="scan__row"><span>Random 3,000</span><i style="--v:30.5"></i><b>30.5%</b></p></div>
         </div>
       </div>
       <a class="btn btn--secondary btn-line" href="report">Read the breakage report</a>
@@ -170,31 +182,37 @@
     <div class="closing__cta close--type">
       <div class="section-head">
         <h2 id="close-h">Join the waitlist</h2>
-        <p>You get the Windows build before it is public, and a say in which machine it supports next. One email when it is ready. No newsletter, and I don’t share your address.</p>
+        <p>You get the Windows build before it is public, and a say in which server or appliance it supports next. One email when it is ready. No newsletter, and I don’t share your address.</p>
+        <p>The agent, every connector and the checker are free and open source (AGPL). A paid hosted view across many clients, for MSPs, comes later.</p>
+        <p class="closing__maker">Built in the open by Natik Chhabra. <a href="https://github.com/NatikChhabra/boottop" rel="noopener">Code on GitHub</a>.</p>
       </div>
       <form class="form waitlist waitlist--close" data-waitlist data-fix="none" action="#contact" method="post" data-endpoint="" data-sent="You’re on the list. Check your inbox for one confirm link." novalidate>
-        <p class="waitlist__head">Waitlist: Windows build, early access</p>
         <div class="waitlist__row">
           <label class="sr-only" for="f-email">Work email</label>
           <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@company.com" aria-describedby="f-email-help f-email-err">
           <button class="btn btn--primary btn-dip" type="submit">Join the waitlist</button>
         </div>
         <p class="field__error" id="f-email-err" hidden>Enter your work email to join, like you@company.com.</p>
-        <p class="waitlist__help" id="f-email-help">One email when the Windows build ships. No spam.</p>
+        <p class="waitlist__help" id="f-email-help">Used only to email you about boottop. Reply to any email to be removed. <a href="privacy">Privacy</a>.</p>
         <input type="hidden" name="page" value="home">
         <p class="form__status" role="status" data-form-status></p>
       </form>
     </div>
     <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
+      <div class="footer__row">
+        <div class="footer__brand">
           <a class="nav__logo" href="#top" aria-label="boottop, back to top"><img src="lockup.svg" alt="boottop" width="118" height="44"></a>
           <p class="footer__lede">Open-source TLS certificate renewal for the machines that can’t renew themselves. AGPL.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#monday">How it works</a></li><li><a href="#check">Free check</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Research</h3><ul><li><a href="report">Breakage report</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/NatikChhabra/boottop">GitHub</a></li><li><a href="https://github.com/NatikChhabra/boottop/blob/main/SECURITY.md">Security</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Contact</h3><ul><li><a href="#contact">Waitlist</a></li><li><a href="https://github.com/NatikChhabra/boottop/issues">Issues</a></li></ul></div>
+        <ul class="footer__links">
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#check">Free check</a></li>
+          <li><a href="report">Breakage report</a></li>
+          <li><a href="https://github.com/NatikChhabra/boottop">GitHub</a></li>
+          <li><a href="https://github.com/NatikChhabra/boottop/blob/main/SECURITY.md">Security</a></li>
+          <li><a href="privacy">Privacy</a></li>
+          <li><a href="https://github.com/NatikChhabra/boottop/issues">Issues</a></li>
+        </ul>
       </div>
       <div class="footer__legal"><span>&copy; 2026 boottop</span><span>Film music: <a href="https://freemusicarchive.org/music/Broke_For_Free/Something_EP/Broke_For_Free_-_Something_EP_-_05_Something_Elated/" rel="noopener">“Something Elated”</a> by Broke For Free, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a></span></div>
     </div>
@@ -202,7 +220,7 @@
 </footer>
   <nav class="joinbar" data-joinbar aria-label="Join the waitlist">
     <div class="wrap joinbar__in">
-      <p class="joinbar__say"><b>Waitlist:</b> the Windows build, before it is public. Certs drop to 100 days on 15 March 2027.</p>
+      <p class="joinbar__say"><b data-countdown>Certificates drop to 100 days on 15 March 2027.</b> Get the Windows build before it is public.</p>
       <form class="form joinbar__form" data-waitlist data-fix="none" action="#contact" method="post" data-sent="You’re on the list. Check your inbox for one confirm link." novalidate>
         <label class="sr-only" for="j-email">Work email</label>
         <input id="j-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@company.com" aria-describedby="j-email-err">

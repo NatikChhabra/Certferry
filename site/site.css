@@ -382,7 +382,7 @@ main > section.section{padding-top:clamp(104px,13svh,136px)}
 .film[data-mode=scrub] .film__frame,.film[data-mode=scrub] .film__bar{width:var(--fw,min(100%,1000px))}
 
 /* the real form sits exactly on the film's own end-card button */
-.film[data-mode=scrub] .film__join{position:absolute;left:31.6%;width:45.2%;top:67.1%;margin:0;display:block;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .35s ease-out,transform .35s ease-out,visibility 0s linear .35s}
+.film[data-mode=scrub] .film__join{position:absolute;left:27.4%;width:45.2%;top:69.4%;margin:0;display:block;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .35s ease-out,transform .35s ease-out,visibility 0s linear .35s}
 .film[data-mode=scrub].is-cta .film__join{opacity:1;visibility:visible;transform:none;transition:opacity .35s ease-out,transform .35s ease-out}
 .film__capsule{display:flex;align-items:center;gap:8px;padding:7px 7px 7px 22px;background:#15191c;border-radius:999px;min-height:62px} /* design-ignore: the capsule matches the film's own button shape */
 .film__capsule input[type=email]{flex:1 1 auto;min-width:0;min-height:48px;border:0;background:transparent;color:#f2efe8;font:inherit;font-size:clamp(15px,1.3vw,19px);outline-offset:4px}
@@ -452,3 +452,257 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .film__pill{display:none}
 .film[data-mode=inline].is-cta .film__pill{display:block;position:absolute;margin:0;padding:0;border:0;border-radius:999px;background:transparent;color:transparent;font-size:1px;cursor:pointer}
 .film[data-mode=inline].is-cta .film__pill:focus-visible{outline:3px solid #f0b323;outline-offset:3px}
+
+/* ---- desktop film, full bleed (Dec rework): the film is the page under the nav, no box, no dead band ---- */
+.film[data-mode=scrub] .film__pin{display:block;background:#0b0d0f}
+.film[data-mode=scrub] .film__stage{position:absolute;left:0;right:0;top:var(--nav-h,72px);bottom:var(--bar-h,72px);padding:0;display:grid;place-items:center;overflow:hidden}
+.film[data-mode=scrub] .film__frame{width:var(--fw,100%);flex:none}
+.film[data-mode=scrub] .film__video{border-radius:0}
+/* the headline holds the first screen over the film's empty opening frame, then steps aside as the film starts */
+.film[data-mode=scrub] .film__head{position:absolute;z-index:3;left:0;right:0;top:var(--nav-h,72px);bottom:var(--bar-h,72px);width:auto;margin:0;padding:0 var(--gut,48px);display:flex;flex-direction:column;justify-content:center;max-width:none;pointer-events:none;transition:opacity .5s ease-out,transform .6s cubic-bezier(.22,1,.36,1)}
+.film[data-mode=scrub] .film__head > *{max-width:min(640px,46vw);margin-left:max(0px,calc((100vw - var(--container,1280px)) / 2))}
+.film[data-mode=scrub] .film__head a{pointer-events:auto}
+.film[data-mode=scrub] .film__h1{font-size:clamp(40px,4vw,64px);line-height:1.02;letter-spacing:-.025em;max-width:14ch}
+.film[data-mode=scrub] .film__sub{margin-top:18px;font-size:clamp(17px,1.25vw,20px);line-height:1.5;color:#cfccc5}
+.film[data-mode=scrub]:not(.is-intro) .film__head{opacity:0;transform:translateY(-18px);visibility:hidden;transition:opacity .45s ease-out,transform .6s cubic-bezier(.22,1,.36,1),visibility 0s linear .6s}
+.film__cue{display:none}
+.film[data-mode=scrub] .film__cue{display:flex;align-items:center;gap:12px;margin-top:28px;font-size:14px;color:#9aa3a9;letter-spacing:.01em}
+.film__cue-line{display:block;width:36px;height:2px;background:#b8442f;transform-origin:0 50%;animation:cue 2.4s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes cue{0%{transform:scaleX(.2)}60%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}
+/* a soft shade on the left only while the headline sits over the film */
+.film[data-mode=scrub] .film__frame::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(11,13,15,.82) 0%,rgba(11,13,15,.5) 38%,rgba(11,13,15,0) 64%);transition:opacity .6s ease-out} /* design-ignore: scrim over the film so the headline reads (video scrim exception) */
+.film[data-mode=scrub]:not(.is-intro) .film__frame::before{opacity:0}
+.film[data-mode=scrub] .film__join,.film[data-mode=scrub] .film__sound{z-index:2}
+/* chrome: one hairline along the bottom of the film; the act names show when you reach for them */
+.film[data-mode=scrub] .film__bar{position:absolute;z-index:4;left:0;right:0;bottom:var(--bar-h,72px);width:auto;margin:0;padding:0 var(--gut,48px) 10px;transition:opacity .3s ease-out}
+.film[data-mode=scrub].is-intro .film__bar,.film[data-mode=scrub].is-cta .film__bar{opacity:0;pointer-events:none}
+.film[data-mode=scrub] .film__acts{max-width:var(--container,1280px);margin:0 auto;padding-top:8px}
+.film[data-mode=scrub] .film__acts::before{background:rgba(242,239,232,.16)}
+.film[data-mode=scrub] .film__acts button{font-size:12px;min-height:28px;color:rgba(242,239,232,.0);transition:color .25s ease-out}
+.film[data-mode=scrub] .film__bar:hover .film__acts button,.film[data-mode=scrub] .film__bar:focus-within .film__acts button{color:rgba(242,239,232,.62)}
+.film[data-mode=scrub] .film__bar:hover .film__acts button.is-on,.film[data-mode=scrub] .film__bar:focus-within .film__acts button.is-on{color:#f2efe8}
+.film[data-mode=scrub] .film__bar::before{content:"";position:absolute;inset:-28px 0 0;z-index:-1;background:linear-gradient(0deg,rgba(11,13,15,.55),rgba(11,13,15,0));opacity:0;transition:opacity .25s ease-out} /* design-ignore: scrim over the film controls (video scrim exception) */
+.film[data-mode=scrub] .film__bar:hover::before,.film[data-mode=scrub] .film__bar:focus-within::before{opacity:1}
+/* sound: one quiet round control in the corner */
+.film[data-mode=scrub] .film__sound{position:absolute;z-index:5;right:var(--gut,24px);bottom:calc(var(--bar-h,72px) + 30px);width:40px;height:40px;min-height:0;padding:0;justify-content:center;border-radius:50%;background:rgba(20,24,27,.72);border-color:rgba(242,239,232,.18)} /* design-ignore: a control floating on moving film needs its own edge */
+.film[data-mode=scrub] .film__sound span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.film[data-mode=scrub].is-intro .film__sound{opacity:0;pointer-events:none}
+.film[data-mode=scrub] .film__help{display:block;position:absolute;z-index:4;left:0;right:0;bottom:22px;margin:0;opacity:0;pointer-events:none;color:#6b7378;transition:opacity .3s ease-out}
+.film[data-mode=scrub].is-cta .film__help{opacity:1}
+@media (prefers-reduced-motion:reduce){.film__cue-line{animation:none}}
+
+/* ===== art-direction pass (10 Dec, final round): one left edge, one ground, one rhythm ===== */
+:root{--edge:max(var(--gut,24px),calc((100vw - var(--container,1280px)) / 2))}
+/* header: bigger lockup, links 48px after it, GitHub on the right, no second join button */
+.nav__logo img{height:38px}
+.nav__links{justify-content:flex-start;margin-left:48px;margin-right:auto}
+.nav__actions{display:flex;align-items:center}
+.nav__gh{display:inline-flex;align-items:center;gap:8px;color:#dcd8d0;font-size:15px;font-weight:500;text-decoration:none}
+.nav__gh:hover{color:#f2efe8}
+@media (min-width:1024px){.nav__item--gh{display:none}}
+@media (max-width:1023px){.nav__actions{display:none}.nav__links{margin-left:0}}
+
+/* one ground for every section, hairline dividers, 96px rhythm (56 on phones) */
+main > .section,main > .section.check,main > .section.report,.footer.closing{background:#14181b}
+main > .section{padding-block:96px}
+.footer.closing{padding-top:96px}
+@media (max-width:767px){main > .section{padding-block:56px}.footer.closing{padding-top:56px}}
+.section-head h2{max-width:22ch}
+.section-head p{max-width:60ch}
+
+/* one corner: 4px everywhere, the pill only on the film */
+.btn,.btn-dip,.btn-line,.term,.scan.frame,.join input,.joinbar__form input[type=email],.form.waitlist .waitlist__row input[type=email],.form.waitlist .waitlist__row .btn{border-radius:4px}
+
+/* the free check: heading left, the install command right, then the real output full width, then four facts in a row */
+.check-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end}
+.check-top .section-head{margin:0}
+.check__get{display:grid;gap:10px;align-content:end}
+.check__label{margin:0;font-size:14px;color:#9aa3a9}
+.check__install{position:relative;margin:0;padding:14px 92px 14px 18px;background:#0f1214;border:1px solid #2b3338;border-radius:4px;font-size:13px;line-height:1.6;overflow-x:auto;white-space:nowrap}
+.check__install code{font-size:13px;white-space:nowrap}
+.check__install .copy{position:absolute;right:8px;top:50%;transform:translateY(-50%);margin:0}
+.check-grid{display:block;margin-top:40px}
+.check-grid .term{display:block;width:100%;border-bottom:1px solid #2b3338} /* design-ignore: closes the terminal outline over the kit oxide rule */
+.check .term pre{white-space:pre;overflow-x:auto;word-break:normal;padding:24px 28px;font-size:13px;line-height:2}
+.check-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:32px}
+.check-list li{border-top:1px solid rgba(242,239,232,.14);padding:16px 24px 0 0} /* design-ignore: column rule of the four-column spec list */
+.check-list b{font-size:18px}.check-list span{font-size:15px;color:#b3bbc0}
+@media (max-width:1023px){.check-top{grid-template-columns:1fr}.check-list{grid-template-columns:1fr 1fr;gap:20px 16px}}
+@media (max-width:639px){.check-list span{display:block;font-size:14px}.check .term pre{font-size:11.5px;padding:18px 16px;line-height:1.9}.check__install{padding:12px 80px 12px 14px}.check__install,.check__install code{font-size:12.5px}}
+
+/* the scan: the number leads, a compact card */
+.scan.frame{max-width:760px;margin:40px 0 24px}
+.scan__row{grid-template-columns:120px minmax(0,1fr) 56px}
+.scan__row i{height:8px}
+.scan__q{text-wrap:balance}
+.report .btn-line{align-self:flex-start;width:auto;min-height:44px;padding-inline:20px}
+
+/* the closing: copy left, the form right, tops aligned */
+.closing .closing__cta{border-top:0;padding-top:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:start}
+.closing .closing__cta .section-head{margin:0}
+.closing .waitlist--close{margin-top:8px}
+.closing__maker{margin:16px 0 0;font-size:15px;color:#9aa3a9}
+.closing__maker a{color:#dcd8d0}
+.waitlist__help{font-size:13px;color:#9aa3a9}
+@media (max-width:1023px){.closing .closing__cta{grid-template-columns:1fr}}
+
+/* footer: lockup and one line left, one row of links right */
+.closing__links{margin-top:96px}
+.footer__row{display:flex;justify-content:space-between;align-items:flex-start;gap:32px;flex-wrap:wrap}
+.footer__brand{display:grid;gap:12px;max-width:420px}
+.footer__brand .nav__logo img{height:38px}
+.footer__lede{margin:0;font-size:14px;font-weight:400;line-height:1.5;color:rgba(242,239,232,.6)}
+.footer__links{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:flex-end}
+.footer__links a{color:#dcd8d0;font-size:15px;text-decoration:none}
+.footer__links a:hover{color:#f2efe8}
+.footer__legal{margin-top:32px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;line-height:1.5}
+@media (max-width:767px){.closing__links{margin-top:56px}.footer__links{justify-content:flex-start;gap:12px 20px}}
+
+/* the bar */
+.joinbar__say{font-size:15px}
+.joinbar__say b{font-weight:600}
+
+/* ---- hero, final pass ---- */
+.film[data-mode=scrub] .film__stage{top:var(--nav-h,72px);bottom:0}
+.film[data-mode=scrub] .film__head{bottom:0;padding:0 var(--edge)}
+.film[data-mode=scrub] .film__head > *{margin-left:0;max-width:600px}
+.film[data-mode=scrub] .film__h1{font-size:clamp(44px,4.4vw,66px);font-weight:700;max-width:12ch}
+.film[data-mode=scrub] .film__sub{max-width:34em;font-size:18px;line-height:1.55}
+.film__slot{margin-top:28px;width:100%;max-width:560px}
+.film__slot .film__join{position:static;opacity:1;visibility:visible;transform:none;width:100%;margin:0}
+.film__slot .film__capsule{min-height:62px;padding:7px 7px 7px 22px;gap:8px}
+.film__slot .film__capsule input[type=email]{font-size:17px;min-height:48px}
+.film__slot .film__capsule .btn{min-height:48px;font-size:16px;padding-inline:22px}
+.film__slot .film__help{display:block;position:static;opacity:1;margin:10px 0 0;text-align:left;font-size:13px;color:#9aa3a9}
+.film__slot .field__error{margin-top:8px}
+.film__slot .form__status:empty{display:none}
+.film[data-mode=scrub] .film__head .film__slot{pointer-events:auto}
+.film[data-mode=scrub] .film__cue{margin-top:28px;color:rgba(242,239,232,.7)}
+/* the first screen: the film waits on the right, half in shade; when it begins it slides to the middle */
+.film[data-mode=scrub] .film__frame{transition:transform .9s cubic-bezier(.22,1,.36,1),opacity .6s ease-out}
+.film[data-mode=scrub].is-intro .film__frame{transform:translateX(26%) scale(.84);opacity:.92}
+.film[data-mode=scrub] .film__frame::before{background:linear-gradient(90deg,rgba(11,13,15,.96) 0%,rgba(11,13,15,.7) 22%,rgba(11,13,15,0) 46%)} /* design-ignore: film scrim */
+/* the progress: one 2px line along the top of the email bar */
+.film[data-mode=scrub] .film__bar{bottom:var(--bar-h,72px);padding:0}
+.film[data-mode=scrub] .film__acts{max-width:none;padding:0;height:2px}
+.film[data-mode=scrub] .film__acts li{display:none}
+.film[data-mode=scrub] .film__acts::before{background:rgba(242,239,232,.12)}
+.film[data-mode=scrub] .film__bar::before{display:none}
+/* sound: a 36px icon, the same on every frame */
+.film__sound{background:rgba(20,24,27,.8) !important;border:1px solid rgba(242,239,232,.25) !important;color:#f2efe8}
+.film[data-mode=scrub] .film__sound{width:36px;height:36px;right:24px;bottom:calc(var(--bar-h,72px) + 24px);opacity:1}
+.film[data-mode=scrub].is-cta .film__sound{bottom:24px}
+.film[data-mode=scrub] .film__help{bottom:28px;color:#5f6161}
+.film[data-mode=scrub].is-cta .film__help{color:#5f6161}
+
+/* phones and touch: headline, the form, then the film; sound is a small icon on the film's corner */
+.film[data-mode=inline] .film__head,.film[data-mode=still] .film__head{padding-bottom:24px}
+.film[data-mode=inline] .film__frame,.film[data-mode=still] .film__frame{position:relative}
+.film[data-mode=inline] .film__sound,.film[data-mode=still] .film__sound{position:absolute;z-index:3;width:32px;height:32px;min-height:0;padding:0;margin:0;justify-content:center;border-radius:50%;order:0}
+.film[data-mode=inline] .film__sound span,.film[data-mode=still] .film__sound span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.film[data-mode=still] .film__sound{display:none}
+.film[data-mode=inline] .film__slot .film__help,.film[data-mode=still] .film__slot .film__help{text-align:left}
+@media (max-width:420px){.film__slot .film__capsule{border-radius:28px;padding:8px}}
+/* the form in the head slot wins over the film-overlay placement rules */
+.film[data-mode] .film__slot .film__join{position:static;left:auto;top:auto;width:100%;max-width:none;margin:0;opacity:1;visibility:visible;transform:none}
+.film[data-mode] .film__slot .film__capsule{min-height:62px;padding:7px 7px 7px 22px;gap:8px}
+.film[data-mode] .film__slot .film__capsule input[type=email]{font-size:17px;min-height:48px}
+.film[data-mode] .film__slot .film__capsule .btn{min-height:48px;font-size:16px;padding-inline:22px}
+.film[data-mode] .film__slot .film__help{display:block;position:static;opacity:1;margin:10px 0 0;text-align:left;font-size:13px;color:#9aa3a9}
+.film[data-mode] .film__slot .field__error,.film[data-mode] .film__slot .form__status{position:static;background:none;padding:0;margin:8px 0 0;text-align:left}
+@media (max-width:420px){.film[data-mode] .film__slot .film__capsule{flex-wrap:wrap;border-radius:28px;padding:8px}.film[data-mode] .film__slot .film__capsule input[type=email]{flex-basis:100%;padding:0 12px}.film[data-mode] .film__slot .film__capsule .btn{flex:1 1 100%}}
+.nav__bar{gap:0}
+@media (min-width:1024px){.nav__actions{margin-left:auto}}
+.film[data-mode=scrub] .film__h1{max-width:13.5ch}
+.film[data-mode=scrub].is-intro .film__frame{transform:translateX(30%);opacity:1}
+.film[data-mode=scrub].is-intro .film__frame{transform:translateX(22%)}
+.film[data-mode=scrub] .film__frame::before{background:linear-gradient(90deg,rgba(11,13,15,.97) 0%,rgba(11,13,15,.92) 22%,rgba(11,13,15,.5) 38%,rgba(11,13,15,0) 54%)} /* design-ignore: film scrim */
+.check .check__install,.check .check__install.has-copy{display:block;white-space:nowrap;overflow-wrap:normal}
+.footer .footer__links{display:flex;gap:12px 28px}
+.closing__links .footer__lede{font-size:14px;max-width:34ch}
+.closing__links{gap:32px}
+@media (max-width:639px){.footer .footer__links{gap:14px 22px}.footer__links a{font-size:14px}}
+
+/* review round 2 */
+/* the bar steps away while the film fills the screen, so the film takes the whole height */
+.film[data-mode=scrub] .film__bar{bottom:0}
+.film[data-mode=scrub] .film__sound{bottom:24px;right:var(--edge);width:32px;height:32px}
+.film[data-mode=scrub].is-cta .film__sound{bottom:24px}
+.film__sound .snd-off{display:none}
+.film:not(.is-sound) .film__sound .snd-on{display:none}
+.film:not(.is-sound) .film__sound .snd-off{display:inline}
+.film[data-mode=scrub] .film__join{max-width:none}
+.film[data-mode=scrub] .film__frame::before{background:linear-gradient(90deg,rgba(11,13,15,.97) 0%,rgba(11,13,15,.94) 30%,rgba(11,13,15,.6) 44%,rgba(11,13,15,0) 60%)} /* design-ignore: film scrim */
+.film__cue svg{flex:none}
+.film[data-mode=scrub] .film__cue{gap:10px}
+/* what runs today: four plain facts under the film */
+.section.facts{padding-block:56px}
+.facts__list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 32px}
+.facts__list li{display:grid;align-content:start;gap:8px;padding-top:16px;border-top:1px solid rgba(242,239,232,.14)} /* design-ignore: column rule of the four-column facts list */
+.facts__list b{font-size:15px;font-weight:600;color:#f0b323;letter-spacing:.01em}
+.facts__list span{font-size:16px;line-height:1.55;color:#dcd8d0}
+@media (max-width:1023px){.facts__list{grid-template-columns:1fr 1fr}}
+@media (max-width:639px){.facts__list{grid-template-columns:1fr}}
+/* the install command: the field scrolls, Copy sits beside it */
+.check .check__install,.check .check__install.has-copy{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;overflow:visible}
+.check .check__install code{flex:1 1 auto;min-width:0;overflow-x:auto;white-space:nowrap;padding:6px 0;scrollbar-width:thin}
+.check .check__install .copy{position:static;transform:none;flex:none}
+.check-list li{align-content:start}
+/* closing: less dead space under the copy */
+.closing__links{margin-top:64px}
+/* bar: field and button the same height */
+.joinbar__form input[type=email],.joinbar__form .btn{min-height:44px;height:44px}
+@media (max-width:639px){.check-list{grid-template-columns:1fr}.footer__legal span,.footer__links a{line-height:1.5}}
+/* final pass 3: report card spans the grid, check grid can't overflow on phones */
+@media (max-width:1023px){.check-top{grid-template-columns:minmax(0,1fr)}}
+.check-top>*{min-width:0}
+.scan.frame{max-width:none}
+.scan__g{display:grid;gap:12px;align-content:start}
+@media (min-width:1024px){.scan__in{grid-template-columns:1fr 1fr;gap:0 64px;padding:32px 40px}.scan__g+.scan__g{border-left:1px solid #2b3338;padding-left:64px;margin-left:-1px}.scan__g .scan__q{min-height:3em;margin:0 0 4px}} /* design-ignore: divider inside the scan UI fragment */
+.check .check__install,.check .check__install.has-copy{flex-wrap:nowrap}
+@media (min-width:1024px){.scan__in{grid-template-rows:auto auto auto}.scan__g{grid-row:span 3;grid-template-rows:subgrid;gap:12px}.scan__g .scan__q{min-height:0;align-self:end}}
+.check__get{grid-template-columns:minmax(0,1fr);min-width:0}
+@media (min-width:1024px){.check-top{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+/* final pass 4: outside reviews (Codex, Antigravity) */
+.nav__join{display:inline-flex;align-items:center;height:36px;padding:0 16px;margin-right:28px;background:#f2efe8;color:#14181b;font-size:14px;font-weight:600;text-decoration:none;border-radius:4px;box-shadow:inset 0 -3px 0 #b8442f} /* design-ignore: the dipped button, brand waterline */
+.nav__join:hover{background:#fff8ec}
+.nav__join:focus-visible{outline:2px solid #f0b323;outline-offset:2px}
+@media (max-width:639px){.nav__join{display:none}}
+.film[data-mode=scrub] .film__acts{width:var(--fw,100%);margin:0 auto}
+.film__note,.film__skip{display:none}
+.film[data-mode=scrub] .film__note,.film[data-mode=scrub] .film__skip{display:block;position:absolute;bottom:30px;margin:0;padding:3px 8px;border-radius:2px;background:rgba(11,13,15,.62);font-size:13px;line-height:20px;color:rgba(242,239,232,.78)}
+.film[data-mode=scrub] .film__note{left:var(--edge)}
+.film[data-mode=scrub] .film__skip{right:calc(var(--edge) + 44px);color:#f2efe8;text-decoration:underline;text-underline-offset:3px}
+.film[data-mode=scrub] .film__skip:focus-visible{outline:2px solid #f0b323;outline-offset:2px}
+.film[data-mode=inline] .film__note{display:block;margin:10px 0 0;font-size:13px;color:#9aa3a9;text-align:left}
+main > .section{padding-block:72px}
+.footer.closing{padding-top:72px}
+.closing .closing__cta{align-items:center}
+.scan__g .scan__q{align-self:start}
+.facts__h{margin:0 0 28px;font-size:clamp(24px,2.2vw,32px);line-height:1.15;font-weight:700;color:#f2efe8}
+@media (max-width:639px){main > .section{padding-block:48px}.check .term pre{white-space:pre-wrap;overflow-wrap:anywhere}.check .check__install code{white-space:normal;overflow-wrap:anywhere}}
+/* final pass 5: final Fable check */
+.film[data-mode=scrub] .film__frame::before{background:linear-gradient(90deg,#14181b 0%,#14181b 44%,rgba(20,24,27,.5) 62%,rgba(20,24,27,.36) 100%)} /* design-ignore: film scrim, text column fully covered, the film's right side dimmed under the form */
+.film__slot .film__help,.film[data-mode] .film__slot .film__help{font-size:14px;color:rgba(242,239,232,.8);max-width:46ch}
+.film[data-mode=scrub] .film__help{top:calc(50% + var(--fw,960px) * .5625 * .375);bottom:auto}
+.nav__join{display:none}
+html.nav-join .nav__join{display:inline-flex}
+@media (max-width:639px){html.nav-join .nav__join{display:none}}
+.nav__join,.joinbar__form input[type=email],.joinbar__form .btn{border-radius:999px}
+.form.waitlist .waitlist__row input[type=email]{border-radius:999px 0 0 999px}
+.form.waitlist .waitlist__row .btn{border-radius:0 999px 999px 0}
+@media (min-width:1024px){.scan__in{gap:0}.scan__g:first-child{padding-right:40px}.scan__g+.scan__g{padding-left:40px}}
+@media (max-width:1023px){.scan__g+.scan__g{margin-top:16px;padding-top:20px;border-top:1px solid #2b3338}} /* design-ignore: divider inside the scan UI fragment */
+.facts__h{font-size:clamp(32px,3.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin-bottom:36px}
+.footer__legal a{white-space:nowrap}
+@media (max-width:639px){
+  .film[data-mode] .film__h1,.hero.film .film__h1{font-size:34px;line-height:1.1}
+  .film__head .film__sub{margin-top:16px}
+  main > section.section,main > section.section.check,main > section.section.report,main > section.section.facts{padding-block:48px}
+  .check .term pre{white-space:pre;overflow-x:auto;overflow-wrap:normal;font-size:11.5px}
+  .facts__h{font-size:28px;margin-bottom:20px}
+}
+.film[data-mode=scrub] .film__frame .film__help{top:calc(85.6% + 14px);bottom:auto;color:#4a4f52}
+.film[data-mode=scrub] .film__frame::before{background:linear-gradient(90deg,#14181b 0%,#14181b 46%,rgba(20,24,27,.58) 64%,rgba(20,24,27,.46) 100%)} /* design-ignore: film scrim, text column fully covered, the film's right side dimmed under the form */
+.film[data-mode=scrub] .film__stage,.film[data-mode=scrub] .film__pin{background:#14181b}
+@media (max-width:639px){.check .check__install code{white-space:nowrap;overflow-wrap:normal;overflow-x:auto}}
