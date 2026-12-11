@@ -265,7 +265,7 @@ func (k *Keystore) nameAlias(ctx context.Context, keytool, path string) error {
 		}
 	}
 	if cur == "" {
-		return errors.New("keytool did not name the entry in the new keystore")
+		return fmt.Errorf("keytool did not name the entry in the new keystore (output: %s)", tailStr(out))
 	}
 	want := strings.ToLower(k.Alias)
 	if cur == want {
@@ -305,4 +305,11 @@ func writeNew(path string, data []byte, mode fs.FileMode, ref fs.FileInfo) error
 		chownLike(path, ref) // best effort: only root can hand a file to the server's user
 	}
 	return nil
+}
+
+func tailStr(b []byte) string {
+	if len(b) > 600 {
+		b = b[:600]
+	}
+	return strings.TrimSpace(string(b))
 }
