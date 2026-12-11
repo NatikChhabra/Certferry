@@ -69,3 +69,7 @@ Updated 11 Dec 2026. Name locked: boottop. Repo public, README says early. Nothi
 - Waitlist: Cloudflare Pages (existing account) for the page; storage and double opt-in emails via a Google Apps Script web app on Natik's Google account (Sheet = database and export, MailApp = confirmation mail, free). Needs his sign-in once.
 - Breakage report from a real scan (docs/), HN and LinkedIn drafts for his OK.
 - Design partners: 15 candidates with drafts in project files `boottop/DESIGN-PARTNERS.md`, awaiting his daily batch OK.
+
+## Live tests on real software (11 Dec)
+- Proxmox: workflow `live-proxmox` (PR 25, manual + a temporary PR trigger). Run 1 booted a Debian 13 KVM guest on the runner fine and failed installing `proxmox-ve` only because `grub-pc` could not configure (no install device on a cloud image). A debconf preseed for that was added but NOT yet run (paused to save usage). Next: check the run on PR 25, fix what it shows, then remove the `pull_request` trigger and merge so it stays manual.
+- OPNsense: not attempted. Plan: boot the OPNsense nano image in QEMU on the runner (KVM works there), inject an API key through config.xml, then run `boottop deploy opnsense`. Or on Natik's PC after he enables SVM (BIOS), disks on E:, VMs powered off and kept, no autostart.

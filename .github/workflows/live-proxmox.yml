@@ -71,6 +71,8 @@ jobs:
           wget -q https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg -O /usr/share/keyrings/proxmox-archive-keyring.gpg
           apt-get update -q
           echo "postfix postfix/main_mailer_type select Local only" | debconf-set-selections
+          # the cloud image has no BIOS boot disk for grub-pc to install to; first run failed on exactly this
+          printf '%s\n' "grub-pc grub-pc/install_devices_empty boolean true" "grub-pc grub-pc/install_devices string" | debconf-set-selections
           apt-get install -y -q proxmox-ve postfix open-iscsi chrony || { journalctl -u pve-cluster --no-pager | tail -30; exit 1; }
           systemctl restart pve-cluster pveproxy || true
           for i in $(seq 1 30); do curl -ks https://127.0.0.1:8006/ -o /dev/null && break; sleep 3; done
