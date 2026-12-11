@@ -25,14 +25,14 @@ const (
 	exitUsage = 64 // bad command, flag or missing argument; documented in --help and the README
 )
 
-const topHelp = `boottop: find certificates that break at the 2027 and 2029 changes, and deploy new ones on Windows
+const topHelp = `boottop: find certificates that break at the 2027 and 2029 changes, and deploy new ones on servers and appliances
 
 Usage:
   boottop <command> [flags]
 
 Commands:
   check     list which hosts or PEM files break or need action, and when
-  deploy    put a certificate on IIS or RDS, prove it is served, roll back if not
+  deploy    put a certificate on IIS, RDS, a Java keystore, nginx, HAProxy, Proxmox or OPNsense, prove it is served, roll back if not
   version   print version, commit and build date
 
 Examples:

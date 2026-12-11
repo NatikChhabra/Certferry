@@ -177,6 +177,11 @@ jobs:
           check ./internal/rdp 90
           check ./cmd/boottop 70
           check ./internal/winconn 60
+          check ./internal/javaconn 70
+          check ./internal/sshconn 70
+          check ./internal/pveconn 70
+          check ./internal/opnconn 70
+          check ./internal/pinned 80
 
   # The built binary on Linux against a real nginx in Docker: a good cert, an expired one, a dead port.
   linux-integration:
@@ -234,6 +239,146 @@ jobs:
       - if: always()
         run: docker rm -f ngx || true
 
+  # The Java connector against a real Tomcat in Docker: deploy, serve, forced rollback.
+  java-integration:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - run: go build -o boottop ./cmd/boottop
+      - name: Tomcat 10 with a PKCS12 keystore made by keytool
+        env:
+          BOOTTOP_STORE_PASS: changeit
+        run: |
+          set -eu
+          d="$RUNNER_TEMP/tc"; mkdir -p "$d/ks"
+          keytool -genkeypair -alias tomcat -keyalg RSA -keysize 2048 -dname CN=first.test -validity 30 \
+            -storetype PKCS12 -keystore "$d/ks/keystore.p12" -storepass:env BOOTTOP_STORE_PASS
+          chmod 755 "$d/ks"; chmod 644 "$d/ks/keystore.p12"
+          cat > "$d/server.xml" <<'XML'
+          <Server port="-1">
+            <Service name="Catalina">
+              <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol" SSLEnabled="true" scheme="https" secure="true">
+                <SSLHostConfig>
+                  <Certificate certificateKeystoreFile="/ks/keystore.p12" certificateKeystorePassword="changeit"
+                               certificateKeystoreType="PKCS12" certificateKeyAlias="tomcat"/>
+                </SSLHostConfig>
+              </Connector>
+              <Engine name="Catalina" defaultHost="localhost"><Host name="localhost" appBase="webapps"/></Engine>
+            </Service>
+          </Server>
+          XML
+          docker run -d --name bt-tomcat -p 8443:8443 -v "$d/ks:/ks:ro" -v "$d/server.xml:/usr/local/tomcat/conf/server.xml:ro" tomcat:10.1-jre21-temurin
+          for i in $(seq 1 60); do (echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | grep -q first.test) && break; sleep 1; done
+          echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | openssl x509 -noout -subject | tee /dev/stderr | grep -q first.test
+      - name: deploy a new certificate, restart Tomcat, prove it serves it
+        env:
+          BOOTTOP_STORE_PASS: changeit
+        run: |
+          set -eu
+          go run ./internal/testca -out "$RUNNER_TEMP/new1" -name second.test
+          ./boottop deploy java -cert "$RUNNER_TEMP/new1/fullchain.pem" -key "$RUNNER_TEMP/new1/privkey.pem" \
+            -keystore "$RUNNER_TEMP/tc/ks/keystore.p12" -alias tomcat -restart "docker restart bt-tomcat" \
+            -probe 127.0.0.1:8443 -attempts 30 -wait 2s | tee out.txt
+          grep -q DEPLOYED out.txt
+          echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | openssl x509 -noout -subject | grep -q second.test
+          ls "$RUNNER_TEMP/tc/ks"
+          test "$(ls "$RUNNER_TEMP/tc/ks" | wc -l)" = 3   # live + the old one kept + the new one's copy
+          keytool -list -keystore "$RUNNER_TEMP/tc/ks/keystore.p12" -storetype PKCS12 -storepass:env BOOTTOP_STORE_PASS | grep -q tomcat
+      - name: a restart that does not load the new certificate rolls back
+        env:
+          BOOTTOP_STORE_PASS: changeit
+        run: |
+          set -eu
+          go run ./internal/testca -out "$RUNNER_TEMP/new2" -name third.test
+          # First call does nothing (Tomcat keeps serving what it had), the second really restarts.
+          printf '#!/bin/sh\nm=%s/restarted\nif [ -e "$m" ]; then exec docker restart bt-tomcat; fi\n: > "$m"\nexit 0\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/restart.sh"
+          chmod +x "$RUNNER_TEMP/restart.sh"
+          set +e
+          ./boottop deploy java -cert "$RUNNER_TEMP/new2/fullchain.pem" -key "$RUNNER_TEMP/new2/privkey.pem" \
+            -keystore "$RUNNER_TEMP/tc/ks/keystore.p12" -alias tomcat -restart "$RUNNER_TEMP/restart.sh" \
+            -probe 127.0.0.1:8443 -attempts 3 -wait 1s | tee out2.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" = 1 || { echo "expected exit 1 (rolled back), got $rc"; exit 1; }
+          grep -q 'rolled back' out2.txt
+          echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | openssl x509 -noout -subject | grep -q second.test
+      - if: always()
+        run: docker logs bt-tomcat 2>&1 | tail -30; docker rm -f bt-tomcat || true
+
+  # nginx over real SSH (sshd on the runner), starting from plain files the way a customer's server is.
+  ssh-integration:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - run: go build -o boottop ./cmd/boottop
+      - name: sshd, a key, known_hosts
+        run: |
+          set -eu
+          sudo apt-get install -y -q openssh-server >/dev/null
+          sudo mkdir -p /run/sshd
+          ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/id"
+          mkdir -p ~/.ssh && cat "$RUNNER_TEMP/id.pub" >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
+          sudo /usr/sbin/sshd -p 2222
+          for i in $(seq 1 20); do ssh-keyscan -p 2222 127.0.0.1 > "$RUNNER_TEMP/known_hosts" 2>/dev/null && [ -s "$RUNNER_TEMP/known_hosts" ] && break; sleep 1; done
+          ssh -p 2222 -i "$RUNNER_TEMP/id" -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o StrictHostKeyChecking=yes "$USER@127.0.0.1" true
+      - name: nginx serving plain files boottop-live.crt and .key
+        run: |
+          set -eu
+          d="$RUNNER_TEMP/ng"; mkdir -p "$d"
+          go run ./internal/testca -out "$d" -name first.test
+          mv "$d/fullchain.pem" "$d/boottop-live.crt"; mv "$d/privkey.pem" "$d/boottop-live.key"
+          chmod 644 "$d"/*
+          cat > "$RUNNER_TEMP/default.conf" <<'CONF'
+          server {
+            listen 8443 ssl;
+            ssl_certificate /c/boottop-live.crt;
+            ssl_certificate_key /c/boottop-live.key;
+            location / { return 200 "ok"; }
+          }
+          CONF
+          docker run -d --name ngx -p 8443:8443 -v "$d:/c" -v "$RUNNER_TEMP/default.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine
+          for i in $(seq 1 30); do (echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | grep -q first.test) && break; sleep 1; done
+      - name: deploy a new certificate over SSH
+        run: |
+          set -eu
+          go run ./internal/testca -out "$RUNNER_TEMP/n1" -name second.test
+          ./boottop deploy nginx -cert "$RUNNER_TEMP/n1/fullchain.pem" -key "$RUNNER_TEMP/n1/privkey.pem" \
+            -ssh "$USER@127.0.0.1:2222" -ssh-key "$RUNNER_TEMP/id" -known-hosts "$RUNNER_TEMP/known_hosts" \
+            -dir "$RUNNER_TEMP/ng" -test "docker exec ngx nginx -t" -reload "docker exec ngx nginx -s reload" \
+            -probe 127.0.0.1:8443 -sni second.test -attempts 20 -wait 1s | tee out.txt
+          grep -q DEPLOYED out.txt
+          echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | openssl x509 -noout -subject | grep -q second.test
+          test -L "$RUNNER_TEMP/ng/boottop-live.crt"
+          test "$(stat -c %a "$RUNNER_TEMP"/ng/boottop-$(basename "$(readlink "$RUNNER_TEMP/ng/boottop-live.key")" | sed "s/boottop-//"))" = 600  # the new key is private to its owner
+      - name: a config test that fails once puts the old certificate back
+        run: |
+          set -eu
+          go run ./internal/testca -out "$RUNNER_TEMP/n2" -name third.test
+          printf '#!/bin/sh\nm=%s/tested\nif [ ! -e "$m" ]; then : > "$m"; exit 1; fi\nexec docker exec ngx nginx -t\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/t.sh"; chmod +x "$RUNNER_TEMP/t.sh"
+          set +e
+          ./boottop deploy nginx -cert "$RUNNER_TEMP/n2/fullchain.pem" -key "$RUNNER_TEMP/n2/privkey.pem" \
+            -ssh "$USER@127.0.0.1:2222" -ssh-key "$RUNNER_TEMP/id" -known-hosts "$RUNNER_TEMP/known_hosts" \
+            -dir "$RUNNER_TEMP/ng" -test "$RUNNER_TEMP/t.sh" -reload "docker exec ngx nginx -s reload" \
+            -probe 127.0.0.1:8443 -sni third.test -attempts 3 -wait 1s | tee out2.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" = 1 || { echo "expected exit 1, got $rc"; exit 1; }
+          echo | openssl s_client -connect 127.0.0.1:8443 2>/dev/null | openssl x509 -noout -subject | grep -q second.test
+      - if: always()
+        run: docker logs ngx 2>&1 | tail -20; docker rm -f ngx || true
+
   # Cross-compile every release target, so a platform break shows up before a tag does.
   cross-build:
     timeout-minutes: 10
@@ -256,7 +401,7 @@ jobs:
   # The one check branch protection requires. It fails if any job above failed or was skipped.
   gate:
     if: always()
-    needs: [test, lint, fuzz, windows-integration, vuln, gosec, coverage, linux-integration, cross-build]
+    needs: [test, lint, fuzz, windows-integration, vuln, gosec, coverage, linux-integration, java-integration, ssh-integration, cross-build]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
