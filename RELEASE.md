@@ -19,7 +19,9 @@
 1. Merge to main with green gates.
 2. Bump nothing by hand: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 3. release.yml re-runs the tests on the tag, builds all platforms with GoReleaser, writes checksums, smoke-tests the Linux binary, and uploads a **draft** release.
-4. Download one binary, run `boottop version` and `boottop check example.com`, then publish the draft.
+4. release.yml also signs build provenance for every archive and the Windows exe (Sigstore, keyless) and runs the real `boottop.exe` from the draft on a Windows runner: checksum, `version` matches the tag, `check example.com` exits 0 to 2.
+5. Download one binary, run `boottop version` and `boottop check example.com`, then publish the draft.
+6. Anyone can verify a download: `gh attestation verify boottop.exe -R NatikChhabra/boottop`. The exe is not Authenticode-signed (that needs a paid certificate), so Windows SmartScreen may warn on first run.
 
 ## Rollback
 - **Site:** in the Cloudflare dashboard, Workers & Pages, boottop, Deployments, pick the last good deployment, "Rollback to this deployment" (instant, no rebuild). Then `git revert` the bad commit on a branch and merge through the gates so main matches prod again.
