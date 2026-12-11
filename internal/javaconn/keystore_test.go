@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -120,7 +121,7 @@ func TestInstallBindRollbackFiles(t *testing.T) {
 	}
 	// The replaced keystore is kept under its thumbprint, readable, mode kept.
 	st, err := os.Stat(p + ".boottop-" + old.Thumbprint())
-	if err != nil || st.Mode().Perm() != 0o640 {
+	if err != nil || (runtime.GOOS != "windows" && st.Mode().Perm() != 0o640) {
 		t.Fatalf("old keystore not kept with its mode: %v %v", st, err)
 	}
 	if err := k.Bind(ctx, old.Thumbprint()); err != nil { // rollback
@@ -225,7 +226,7 @@ func TestMissingKeystoreIsFirstDeploy(t *testing.T) {
 	if err := k.Bind(context.Background(), nw.Thumbprint()); err != nil {
 		t.Fatal(err)
 	}
-	if st, _ := os.Stat(p); st == nil || st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(p); st == nil || (runtime.GOOS != "windows" && st.Mode().Perm() != 0o600) {
 		t.Fatalf("new keystore mode: %v", st)
 	}
 }

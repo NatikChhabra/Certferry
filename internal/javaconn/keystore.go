@@ -22,7 +22,7 @@ import (
 
 // StorePassEnv is the environment variable that holds the keystore password.
 // It is never a flag: flags show up in process lists and shell history.
-const StorePassEnv = "BOOTTOP_STORE_PASS"
+const StorePassEnv = "BOOTTOP_STORE_PASS" // #nosec G101 -- the name of a variable, not a password //nolint:gosec
 
 // Exec runs an external program. Tests replace it.
 type Exec interface {
@@ -37,11 +37,12 @@ func (OSExec) Run(ctx context.Context, env []string, name string, args ...string
 	cmd := exec.CommandContext(ctx, name, args...) // #nosec G204 -- the operator names their own restart command; no shell is involved
 	cmd.Env = append(os.Environ(), env...)
 	out, err := cmd.CombinedOutput()
-	if len(out) > 2000 {
-		out = out[len(out)-2000:]
-	}
 	if err != nil {
-		return out, fmt.Errorf("%s: %w: %s", name, err, strings.TrimSpace(string(out)))
+		tail := out
+		if len(tail) > 2000 {
+			tail = tail[len(tail)-2000:]
+		}
+		return out, fmt.Errorf("%s: %w: %s", name, err, strings.TrimSpace(string(tail)))
 	}
 	return out, nil
 }
