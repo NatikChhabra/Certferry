@@ -7,8 +7,9 @@
 // and restarts the web GUI. The old entry content is read first and kept in
 // memory so a rollback can write it back.
 //
-// STATUS: tested against a fake API only; the endpoint shapes are not yet
-// confirmed on a real OPNsense (see STATE.md).
+// STATUS: endpoints and field names were checked against the OPNsense core
+// source (Trust CertController, Core ServiceController, webgui service) on
+// 11 Dec 2026; the code is tested against a fake API, not yet a real box.
 package opnconn
 
 import (
@@ -121,21 +122,33 @@ type certBody struct {
 	} `json:"cert"`
 }
 
+// fetch reads the entry's certificate and private key the way the OPNsense
+// GUI does: POST /api/trust/cert/generate_file/<uuid>/crt and /prv, each
+// answering {"status":"ok","payload":"<PEM>","descr":"..."} (OPNsense core,
+// Trust/Api/CertController.php generateFileAction).
 func (f *Firewall) fetch(ctx context.Context) (crt, key string, err error) {
-	var r struct {
-		Cert struct {
-			Crt   string `json:"crt_payload"`
-			Prv   string `json:"prv_payload"`
-			Descr string `json:"descr"`
-		} `json:"cert"`
+	var c, k struct {
+		Status  string `json:"status"`
+		Payload string `json:"payload"`
+		Descr   string `json:"descr"`
+		Error   string `json:"error"`
 	}
-	if err = f.do(ctx, "GET", "/api/trust/cert/get/"+f.UUID, nil, &r); err != nil {
+	if err = f.do(ctx, "POST", "/api/trust/cert/generate_file/"+f.UUID+"/crt", struct{}{}, &c); err != nil {
+		return
+	}
+	if c.Status != "ok" {
+		return "", "", fmt.Errorf("OPNsense would not give the certificate of entry %s: %s %s", f.UUID, c.Status, c.Error)
+	}
+	if err = f.do(ctx, "POST", "/api/trust/cert/generate_file/"+f.UUID+"/prv", struct{}{}, &k); err != nil {
 		return
 	}
 	f.mu.Lock()
-	f.descr = r.Cert.Descr
+	f.descr = c.Descr
 	f.mu.Unlock()
-	return r.Cert.Crt, r.Cert.Prv, nil
+	if k.Status != "ok" {
+		k.Payload = ""
+	}
+	return c.Payload, k.Payload, nil
 }
 
 func leafThumb(crt string) (string, error) {
